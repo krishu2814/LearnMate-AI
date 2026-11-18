@@ -5,6 +5,7 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 ## Core Features
 
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
+- **AI Technical Mock Interview & Viva Simulator:** Interactive multi-turn technical interviews and oral exams with customizable personas (FAANG Bar Raiser, Pragmatic Startup, Encouraging Mentor, Academic Viva), turn-by-turn answer evaluation with key concepts covered/missed, holistic rubric scoring, hiring verdicts (`strong_hire` to `no_hire`), and personalized preparation roadmaps.
 - **AI Study Companion Notes & Cheat Sheet Synthesizer:** Transform complex lessons or topics into publication-grade study guides and revision cheat sheets (`cheat_sheet`, `comprehensive_guide`, `quick_summary`, `interview_prep`) via Gemini structured outputs, complete with key concepts, pitfalls, mnemonics, quick-reference formulas/code blocks, tags, search, and markdown export.
 - **Active Recall Flashcard Decks Studio:** Automated AI card generation from lessons/topics with Gemini structured schemas, manual deck authoring, Leitner 5-box spaced study sessions, mastery state tracking (`new`, `learning`, `mastered`), and integrated gamification rewards.
 - **Gamification, Streaks & Achievements:** RPG leveling progression with quadratic XP scaling, daily active study streaks with longest streak preservation, automated milestone badge awards, real-time action hooks, and global learner leaderboards.
@@ -31,6 +32,14 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 - **Testing:** Pytest & Pytest-Asyncio
 
 ## API Overview
+
+### AI Technical Mock Interview & Viva Simulator (`/api/v1/interviews`)
+- `POST /api/v1/interviews` - Initiate a mock interview session with a tailored interviewer persona and initial question.
+- `GET /api/v1/interviews` - List historical and in-progress interview sessions with topic and status filters.
+- `GET /api/v1/interviews/{id}` - Retrieve full interview session details, dialogue turns, and scores.
+- `POST /api/v1/interviews/{id}/turns/current/answer` - Submit candidate answer, receive feedback, and advance round.
+- `POST /api/v1/interviews/{id}/abandon` - Abandon an ongoing mock interview session.
+- `GET /api/v1/interviews/{id}/report` - Retrieve comprehensive performance scorecard, hiring verdict, and preparation roadmap.
 
 ### AI Study Notes & Cheat Sheet Synthesizer (`/api/v1/notes`)
 - `POST /api/v1/notes/synthesize` - Synthesize structured study guides and cheat sheets using Gemini AI.

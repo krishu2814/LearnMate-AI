@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.code_submission import CodeSubmission
     from app.models.flashcard import FlashcardDeck
     from app.models.gamification import GamificationProfile, UserBadge
+    from app.models.interview import InterviewSession
     from app.models.learning_path import LearningPath
     from app.models.note import StudyNote
     from app.models.progress import LessonProgress
@@ -119,6 +120,12 @@ class User(Base, UUIDMixin, TimestampMixin):
     )
     study_notes: Mapped[list["StudyNote"]] = relationship(
         "StudyNote",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    interview_sessions: Mapped[list["InterviewSession"]] = relationship(
+        "InterviewSession",
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",

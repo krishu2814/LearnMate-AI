@@ -27,6 +27,11 @@ from app.schemas.flashcard import (
     AIGeneratedCard,
     AIGeneratedDeckPayload,
 )
+from app.schemas.interview import (
+    InterviewQuestionPayload,
+    InterviewSummaryPayload,
+    InterviewTurnEvaluationPayload,
+)
 from app.schemas.note import (
     AISynthesizedNotePayload,
     NoteFormatType,
@@ -345,6 +350,120 @@ class GeminiProvider:
         except Exception as exc:  # noqa: BLE001
             logger.error("gemini_note_synthesis_failed", error=str(exc))
             return self._mock_note_synthesis(topic=topic, format_type=format_type)
+
+    async def generate_interview_question(
+        self,
+        prompt: str,
+        target_role: str,
+        topic: str,
+        question_index: int = 0,
+    ) -> InterviewQuestionPayload:
+        """Generate a contextual technical interview question via Gemini structured outputs."""
+        if not self.is_configured:
+            return self._mock_interview_question(
+                target_role=target_role,
+                topic=topic,
+                question_index=question_index,
+            )
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=InterviewQuestionPayload,
+                    temperature=0.3,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return InterviewQuestionPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_interview_question_failed", error=str(exc))
+            return self._mock_interview_question(
+                target_role=target_role,
+                topic=topic,
+                question_index=question_index,
+            )
+
+    async def evaluate_interview_turn(
+        self,
+        prompt: str,
+        question: str,
+        user_answer: str,
+    ) -> InterviewTurnEvaluationPayload:
+        """Grade a candidate's answer for a single question turn using Gemini."""
+        if not self.is_configured:
+            return self._mock_interview_turn_eval(
+                question=question,
+                user_answer=user_answer,
+            )
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=InterviewTurnEvaluationPayload,
+                    temperature=0.2,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return InterviewTurnEvaluationPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_interview_turn_eval_failed", error=str(exc))
+            return self._mock_interview_turn_eval(
+                question=question,
+                user_answer=user_answer,
+            )
+
+    async def synthesize_interview_summary(
+        self,
+        prompt: str,
+        target_role: str,
+        topic: str,
+        turn_scores: list[float] | None = None,
+    ) -> InterviewSummaryPayload:
+        """Synthesize overall interview performance, subscores, and hiring verdict."""
+        if not self.is_configured:
+            return self._mock_interview_summary(
+                target_role=target_role,
+                topic=topic,
+                turn_scores=turn_scores,
+            )
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=InterviewSummaryPayload,
+                    temperature=0.2,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return InterviewSummaryPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_interview_summary_failed", error=str(exc))
+            return self._mock_interview_summary(
+                target_role=target_role,
+                topic=topic,
+                turn_scores=turn_scores,
+            )
 
     # =========================================================================
     # Fallback Generators for Offline Dev and Unit Testing
@@ -692,4 +811,125 @@ class GeminiProvider:
             cheat_sheet=cheat_sheet,
             key_takeaways=key_takeaways,
             suggested_tags=tags,
+        )
+
+    def _mock_interview_question(
+        self,
+        target_role: str,
+        topic: str,
+        question_index: int = 0,
+    ) -> InterviewQuestionPayload:
+        """Deterministic mock interview question generator."""
+        questions_pool = [
+            (
+                f"Welcome to the interview for {target_role}. To start off, how do you architect "
+                f"high-concurrency request handling in {topic} without exhausting server memory or event loop responsiveness?",
+                "Concurrency Architecture & Request Lifecycle",
+                "Consider event loop mechanics, coroutines, and memory footprint.",
+            ),
+            (
+                f"Digging deeper into {topic}: Suppose production logs report intermittent latency spikes and connection pool "
+                "exhaustion under load. How would you diagnose, isolate, and remediate this bottleneck?",
+                "Connection Pooling & Bottleneck Diagnostics",
+                "Focus on queue sizing, pool timeouts, and query instrumentation.",
+            ),
+            (
+                f"For the final architectural scenario in {topic}: If a background distributed task fails mid-operation, "
+                "how do you guarantee idempotency, consistency, and clean recovery across services?",
+                "Distributed Fault Tolerance & Idempotent Recovery",
+                "Think about outbox patterns, idempotent keys, and retry backoff.",
+            ),
+        ]
+        idx = min(question_index, len(questions_pool) - 1)
+        q_text, focus, hint = questions_pool[idx]
+        return InterviewQuestionPayload(
+            question=q_text,
+            question_focus=focus,
+            context_hint=hint,
+        )
+
+    def _mock_interview_turn_eval(
+        self,
+        question: str,
+        user_answer: str,
+    ) -> InterviewTurnEvaluationPayload:
+        """Deterministic mock evaluator for a single interview turn."""
+        clean_ans = user_answer.strip().lower()
+        score = 85.0
+        covered = ["Core concept terminology", "Logical problem decomposition"]
+        missed = ["Edge case handling under extreme saturation"]
+
+        if any(
+            w in clean_ans
+            for w in ["async", "pool", "idempotent", "lock", "transaction", "queue", "cache"]
+        ):
+            score += 7.0
+            covered.append("Accurate systems trade-off articulation")
+        if len(clean_ans) < 30:
+            score -= 25.0
+            missed.append("In-depth technical elaboration and concrete architectural examples")
+
+        final_score = max(30.0, min(100.0, score))
+        return InterviewTurnEvaluationPayload(
+            score=final_score,
+            feedback=(
+                "Solid explanation with clear grasp of the fundamental architecture. "
+                "To make this answer stand out even further, provide concrete metrics and production failure mode examples."
+            ),
+            ideal_answer=(
+                "An ideal answer clearly explains the underlying mechanisms: using non-blocking asynchronous primitives, "
+                "setting bounded connection pools with exponential backoff, instrumenting metrics (P99 latency), "
+                "and enforcing idempotency keys for distributed failure recovery."
+            ),
+            key_points_covered=covered,
+            key_points_missed=missed,
+        )
+
+    def _mock_interview_summary(
+        self,
+        target_role: str,
+        topic: str,
+        turn_scores: list[float] | None = None,
+    ) -> InterviewSummaryPayload:
+        """Deterministic mock holistic interview performance synthesizer."""
+        if turn_scores and len(turn_scores) > 0:
+            avg_score = round(sum(turn_scores) / len(turn_scores), 1)
+        else:
+            avg_score = 86.0
+
+        if avg_score >= 85.0:
+            verdict = "strong_hire"
+        elif avg_score >= 75.0:
+            verdict = "hire"
+        elif avg_score >= 65.0:
+            verdict = "lean_hire"
+        elif avg_score >= 50.0:
+            verdict = "lean_no_hire"
+        else:
+            verdict = "no_hire"
+
+        return InterviewSummaryPayload(
+            overall_score=avg_score,
+            technical_score=min(100.0, avg_score + 2.0),
+            communication_score=avg_score,
+            problem_solving_score=max(50.0, avg_score - 2.0),
+            verdict=verdict,
+            summary_feedback=(
+                f"The candidate demonstrated strong engineering maturity and technical competence for '{target_role}' "
+                f"in the domain of '{topic}'. Technical reasoning was structured, with good trade-off evaluation."
+            ),
+            strengths=[
+                f"Clear architectural intuition regarding {topic} mechanics",
+                "Strong grasp of concurrency pitfalls and mitigation strategies",
+                "Professional, structured communication style throughout all rounds",
+            ],
+            improvements=[
+                "Deepen knowledge of distributed failure edge cases and outbox patterns",
+                "Quantify trade-offs with concrete production metrics (P95/P99 latency)",
+            ],
+            recommended_topics=[
+                topic,
+                "Advanced Concurrency Patterns",
+                "Distributed Systems Fault Tolerance",
+            ],
         )

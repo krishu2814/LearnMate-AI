@@ -4,6 +4,13 @@ from app.models.code_submission import CodeSubmission
 from app.models.course import Course, DifficultyLevel, Lesson, Module
 from app.models.flashcard import Flashcard, FlashcardDeck, MasteryStatus
 from app.models.gamification import Badge, GamificationProfile, UserBadge
+from app.models.interview import (
+    InterviewPersona,
+    InterviewSession,
+    InterviewStatus,
+    InterviewTurn,
+    InterviewVerdict,
+)
 from app.models.learning_path import ItemType, LearningPath, LearningPathItem, PathStatus
 from app.models.note import StudyNote
 from app.models.progress import LessonProgress, ProgressStatus
@@ -20,6 +27,11 @@ __all__ = [
     "Flashcard",
     "FlashcardDeck",
     "GamificationProfile",
+    "InterviewPersona",
+    "InterviewSession",
+    "InterviewStatus",
+    "InterviewTurn",
+    "InterviewVerdict",
     "ItemType",
     "LearningPath",
     "LearningPathItem",
