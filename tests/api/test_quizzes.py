@@ -29,6 +29,11 @@ async def get_auth_headers(client: AsyncClient, email: str, password: str = "Pas
 
 async def get_seeded_quiz(client: AsyncClient) -> dict:
     """Fetch the specific seeded quiz for attempt tests."""
+    list_resp = await client.get("/api/v1/quizzes?topic=Backend%20Development&limit=50")
+    for q in list_resp.json():
+        if q.get("title") == "Python Concurrency & Async Architecture Quiz":
+            detail = await client.get(f"/api/v1/quizzes/{q['id']}")
+            return detail.json()
     list_resp = await client.get("/api/v1/quizzes?limit=100")
     for q in list_resp.json():
         if q.get("title") == "Python Concurrency & Async Architecture Quiz":
