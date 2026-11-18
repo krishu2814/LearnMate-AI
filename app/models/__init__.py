@@ -5,6 +5,7 @@ from app.models.course import Course, DifficultyLevel, Lesson, Module
 from app.models.flashcard import Flashcard, FlashcardDeck, MasteryStatus
 from app.models.gamification import Badge, GamificationProfile, UserBadge
 from app.models.learning_path import ItemType, LearningPath, LearningPathItem, PathStatus
+from app.models.note import StudyNote
 from app.models.progress import LessonProgress, ProgressStatus
 from app.models.quiz import QuestionType, Quiz, QuizAnswer, QuizAttempt, QuizQuestion
 from app.models.srs import ReviewItem
@@ -36,6 +37,7 @@ __all__ = [
     "RefreshToken",
     "ReviewItem",
     "SkillLevel",
+    "StudyNote",
     "User",
     "UserBadge",
 ]

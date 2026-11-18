@@ -8,6 +8,7 @@ from app.api.v1.flashcards import router as flashcards_router
 from app.api.v1.gamification import router as gamification_router
 from app.api.v1.learning_paths import router as learning_paths_router
 from app.api.v1.lessons import router as lessons_router
+from app.api.v1.notes import router as notes_router
 from app.api.v1.progress import router as progress_router
 from app.api.v1.quizzes import router as quizzes_router
 from app.api.v1.srs import router as srs_router
@@ -26,3 +27,4 @@ api_v1_router.include_router(srs_router)
 api_v1_router.include_router(code_router)
 api_v1_router.include_router(gamification_router)
 api_v1_router.include_router(flashcards_router)
+api_v1_router.include_router(notes_router)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.models.flashcard import FlashcardDeck
     from app.models.gamification import GamificationProfile, UserBadge
     from app.models.learning_path import LearningPath
+    from app.models.note import StudyNote
     from app.models.progress import LessonProgress
     from app.models.srs import ReviewItem
 
@@ -112,6 +113,12 @@ class User(Base, UUIDMixin, TimestampMixin):
     )
     flashcard_decks: Mapped[list["FlashcardDeck"]] = relationship(
         "FlashcardDeck",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    study_notes: Mapped[list["StudyNote"]] = relationship(
+        "StudyNote",
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",

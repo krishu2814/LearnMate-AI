@@ -5,6 +5,7 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 ## Core Features
 
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
+- **AI Study Companion Notes & Cheat Sheet Synthesizer:** Transform complex lessons or topics into publication-grade study guides and revision cheat sheets (`cheat_sheet`, `comprehensive_guide`, `quick_summary`, `interview_prep`) via Gemini structured outputs, complete with key concepts, pitfalls, mnemonics, quick-reference formulas/code blocks, tags, search, and markdown export.
 - **Active Recall Flashcard Decks Studio:** Automated AI card generation from lessons/topics with Gemini structured schemas, manual deck authoring, Leitner 5-box spaced study sessions, mastery state tracking (`new`, `learning`, `mastered`), and integrated gamification rewards.
 - **Gamification, Streaks & Achievements:** RPG leveling progression with quadratic XP scaling, daily active study streaks with longest streak preservation, automated milestone badge awards, real-time action hooks, and global learner leaderboards.
 - **AI Code Playground & Exercise Evaluator:** Automated architectural reviews, algorithmic time/space complexity analysis ($O(n)$ notation), style/anti-pattern audits (blocking event loops, bare excepts), refactored solutions, and tailored hands-on coding challenges with test specifications.
@@ -30,6 +31,15 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 - **Testing:** Pytest & Pytest-Asyncio
 
 ## API Overview
+
+### AI Study Notes & Cheat Sheet Synthesizer (`/api/v1/notes`)
+- `POST /api/v1/notes/synthesize` - Synthesize structured study guides and cheat sheets using Gemini AI.
+- `POST /api/v1/notes` - Create personal study note with tags and lesson anchoring.
+- `GET /api/v1/notes` - List learner notes with filters (search query, tags, pinned status).
+- `GET /api/v1/notes/{id}` - Retrieve complete note details, key takeaways, and cheat sheet elements.
+- `PATCH /api/v1/notes/{id}` - Update note title, content, tags, or pin status.
+- `DELETE /api/v1/notes/{id}` - Permanently delete a study note.
+- `GET /api/v1/notes/{id}/export` - Export formatted, self-contained Markdown with metadata and tags.
 
 ### Active Recall Flashcard Decks Studio (`/api/v1/flashcards`)
 - `POST /api/v1/flashcards/generate` - Generate an active recall flashcard deck from topic or lesson context.

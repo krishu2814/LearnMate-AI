@@ -27,6 +27,10 @@ from app.schemas.flashcard import (
     AIGeneratedCard,
     AIGeneratedDeckPayload,
 )
+from app.schemas.note import (
+    AISynthesizedNotePayload,
+    NoteFormatType,
+)
 
 
 class GeminiProvider:
@@ -311,6 +315,36 @@ class GeminiProvider:
         except Exception as exc:  # noqa: BLE001
             logger.error("gemini_flashcard_generation_failed", error=str(exc))
             return self._mock_deck_generation(topic=topic, count=count)
+
+    async def synthesize_note(
+        self,
+        prompt: str,
+        topic: str,
+        format_type: NoteFormatType = NoteFormatType.CHEAT_SHEET,
+    ) -> AISynthesizedNotePayload:
+        """Synthesize structured study guide / cheat sheet using Gemini structured outputs."""
+        if not self.is_configured:
+            return self._mock_note_synthesis(topic=topic, format_type=format_type)
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AISynthesizedNotePayload,
+                    temperature=0.2,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return AISynthesizedNotePayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_note_synthesis_failed", error=str(exc))
+            return self._mock_note_synthesis(topic=topic, format_type=format_type)
 
     # =========================================================================
     # Fallback Generators for Offline Dev and Unit Testing
@@ -610,4 +644,52 @@ class GeminiProvider:
             description=f"Curated active recall cards testing core concepts, gotchas, and patterns for {topic}.",
             topic=topic,
             cards=cards,
+        )
+
+    def _mock_note_synthesis(
+        self,
+        topic: str,
+        format_type: NoteFormatType = NoteFormatType.CHEAT_SHEET,
+    ) -> AISynthesizedNotePayload:
+        """Deterministic fallback study note and cheat sheet generator."""
+        clean_topic = topic.strip()
+        tags = [clean_topic.lower().replace(" ", "-"), "study-guide", format_type.value]
+
+        cheat_sheet = (
+            f"| Concept | Mechanism | Complexity / Best Practice |\n"
+            f"| :--- | :--- | :--- |\n"
+            f"| **{clean_topic} Core** | Atomic state isolation | Zero side-effects |\n"
+            f"| **Concurrency** | Non-blocking scheduling | Prefer async/await over threads |\n"
+            f"| **Resource Bounds** | Connection pool limits | Enforce max timeouts |\n"
+        )
+
+        content = (
+            f"# {clean_topic}: Technical Study Guide\n\n"
+            f"## Architectural Overview\n"
+            f"{clean_topic} provides a resilient foundation for modern distributed systems. "
+            f"Understanding its execution lifecycle and state management guarantees high throughput and fault tolerance.\n\n"
+            f"## Essential Code Pattern\n"
+            f"```python\n"
+            f"# Example idiomatic implementation for {clean_topic}\n"
+            f"async def execute_pipeline():\n"
+            f"    # Non-blocking cooperative execution\n"
+            f"    return {{'status': 'ok', 'topic': '{clean_topic}'}}\n"
+            f"```\n\n"
+            f"## Common Anti-Patterns\n"
+            f"- **Blocking the event loop**: Running synchronous I/O or sleep calls inside coroutines.\n"
+            f"- **Unbounded concurrency**: Spawning tasks without backpressure or queue limits.\n"
+        )
+
+        key_takeaways = [
+            f"Isolate state modifications to maintain concurrency safety in {clean_topic}.",
+            "Always prefer non-blocking asynchronous APIs over thread-blocking operations.",
+            "Establish strict timeout and error boundaries to prevent cascading failures.",
+        ]
+
+        return AISynthesizedNotePayload(
+            title=f"Study Guide: {clean_topic}",
+            content=content,
+            cheat_sheet=cheat_sheet,
+            key_takeaways=key_takeaways,
+            suggested_tags=tags,
         )
