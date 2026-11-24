@@ -27,6 +27,7 @@ from app.schemas.flashcard import (
     AIGeneratedCard,
     AIGeneratedDeckPayload,
 )
+from app.schemas.focus import AIFocusDebriefPayload
 from app.schemas.interview import (
     InterviewQuestionPayload,
     InterviewSummaryPayload,
@@ -463,6 +464,51 @@ class GeminiProvider:
                 target_role=target_role,
                 topic=topic,
                 turn_scores=turn_scores,
+            )
+
+    async def synthesize_focus_debrief(
+        self,
+        prompt: str,
+        topic: str,
+        focus_rating: int,
+        actual_duration_minutes: int,
+        distraction_count: int,
+        user_notes: str | None = None,
+    ) -> AIFocusDebriefPayload:
+        """Synthesize deep work accomplishments, cognitive efficiency, and retention advice."""
+        if not self.is_configured:
+            return self._mock_focus_debrief(
+                topic=topic,
+                focus_rating=focus_rating,
+                actual_duration_minutes=actual_duration_minutes,
+                distraction_count=distraction_count,
+                user_notes=user_notes,
+            )
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AIFocusDebriefPayload,
+                    temperature=0.2,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return AIFocusDebriefPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_focus_debrief_failed", error=str(exc))
+            return self._mock_focus_debrief(
+                topic=topic,
+                focus_rating=focus_rating,
+                actual_duration_minutes=actual_duration_minutes,
+                distraction_count=distraction_count,
+                user_notes=user_notes,
             )
 
     # =========================================================================
@@ -932,4 +978,42 @@ class GeminiProvider:
                 "Advanced Concurrency Patterns",
                 "Distributed Systems Fault Tolerance",
             ],
+        )
+
+    def _mock_focus_debrief(
+        self,
+        topic: str,
+        focus_rating: int,
+        actual_duration_minutes: int,
+        distraction_count: int,
+        user_notes: str | None = None,
+    ) -> AIFocusDebriefPayload:
+        """Deterministic fallback debrief synthesizer for offline testing."""
+        base_efficiency = min(
+            100.0,
+            max(20.0, (focus_rating / 5.0) * 85.0 + 15.0 - (distraction_count * 5.0)),
+        )
+        if focus_rating >= 4:
+            cognitive_load = "High"
+        elif focus_rating >= 3:
+            cognitive_load = "Moderate"
+        else:
+            cognitive_load = "Low"
+
+        summary = (
+            f"Successfully sustained deep focus on {topic} for {actual_duration_minutes} minutes. "
+            f"The session demonstrated strong conceptual progress with {distraction_count} interruption(s)."
+        )
+        if user_notes and len(user_notes.strip()) > 5:
+            summary += f" Key progress recorded: {user_notes.strip()}."
+
+        return AIFocusDebriefPayload(
+            accomplishments_summary=summary,
+            efficiency_score=round(base_efficiency, 1),
+            cognitive_load=cognitive_load,
+            retention_advice=(
+                f"Consolidate {topic} neural pathways by performing an active recall review session in 12-24 hours. "
+                "Engage diffuse mode thinking with a 10-minute break away from screens."
+            ),
+            recommended_next_action=f"Review active recall flashcards on {topic} or take a restorative rest.",
         )

@@ -3,6 +3,12 @@ from app.models.auth import RefreshToken
 from app.models.code_submission import CodeSubmission
 from app.models.course import Course, DifficultyLevel, Lesson, Module
 from app.models.flashcard import Flashcard, FlashcardDeck, MasteryStatus
+from app.models.focus import (
+    FocusDistractionLog,
+    FocusSession,
+    FocusSessionStatus,
+    FocusSessionType,
+)
 from app.models.gamification import Badge, GamificationProfile, UserBadge
 from app.models.interview import (
     InterviewPersona,
@@ -26,6 +32,10 @@ __all__ = [
     "DifficultyLevel",
     "Flashcard",
     "FlashcardDeck",
+    "FocusDistractionLog",
+    "FocusSession",
+    "FocusSessionStatus",
+    "FocusSessionType",
     "GamificationProfile",
     "InterviewPersona",
     "InterviewSession",

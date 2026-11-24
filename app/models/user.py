@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.auth import RefreshToken
     from app.models.code_submission import CodeSubmission
     from app.models.flashcard import FlashcardDeck
+    from app.models.focus import FocusSession
     from app.models.gamification import GamificationProfile, UserBadge
     from app.models.interview import InterviewSession
     from app.models.learning_path import LearningPath
@@ -126,6 +127,12 @@ class User(Base, UUIDMixin, TimestampMixin):
     )
     interview_sessions: Mapped[list["InterviewSession"]] = relationship(
         "InterviewSession",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    focus_sessions: Mapped[list["FocusSession"]] = relationship(
+        "FocusSession",
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",
