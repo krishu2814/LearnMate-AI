@@ -23,6 +23,7 @@ from app.schemas.code import (
     CodeIssueSeverity,
     CodingTestCase,
 )
+from app.schemas.discussion import AIDiscussionReplyPayload
 from app.schemas.flashcard import (
     AIGeneratedCard,
     AIGeneratedDeckPayload,
@@ -36,6 +37,11 @@ from app.schemas.interview import (
 from app.schemas.note import (
     AISynthesizedNotePayload,
     NoteFormatType,
+)
+from app.schemas.portfolio import (
+    AIPortfolioPayload,
+    PortfolioEvidenceSummary,
+    ShowcaseType,
 )
 
 
@@ -509,6 +515,78 @@ class GeminiProvider:
                 actual_duration_minutes=actual_duration_minutes,
                 distraction_count=distraction_count,
                 user_notes=user_notes,
+            )
+
+    async def generate_discussion_first_response(
+        self,
+        prompt: str,
+        title: str,
+        topic: str,
+    ) -> AIDiscussionReplyPayload:
+        """Generate an immediate AI Teaching Assistant response for a new Q&A thread."""
+        if not self.is_configured:
+            return self._mock_discussion_reply(title=title, topic=topic)
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AIDiscussionReplyPayload,
+                    temperature=0.2,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return AIDiscussionReplyPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_discussion_reply_failed", error=str(exc))
+            return self._mock_discussion_reply(title=title, topic=topic)
+
+    async def synthesize_portfolio_showcase(
+        self,
+        prompt: str,
+        target_role: str,
+        showcase_type: ShowcaseType,
+        evidence: PortfolioEvidenceSummary,
+        focus_topic: str | None = None,
+    ) -> AIPortfolioPayload:
+        """Synthesize verified platform learning telemetry into ATS resume bullets & STAR showcase."""
+        if not self.is_configured:
+            return self._mock_portfolio_showcase(
+                target_role=target_role,
+                showcase_type=showcase_type,
+                evidence=evidence,
+                focus_topic=focus_topic,
+            )
+
+        try:
+            assert self._client is not None
+            response = await self._client.aio.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AIPortfolioPayload,
+                    temperature=0.25,
+                ),
+            )
+
+            raw_text = response.text or "{}"
+            payload_data = json.loads(raw_text)
+            return AIPortfolioPayload.model_validate(payload_data)
+
+        except Exception as exc:  # noqa: BLE001
+            logger.error("gemini_portfolio_synthesis_failed", error=str(exc))
+            return self._mock_portfolio_showcase(
+                target_role=target_role,
+                showcase_type=showcase_type,
+                evidence=evidence,
+                focus_topic=focus_topic,
             )
 
     # =========================================================================
@@ -1016,4 +1094,77 @@ class GeminiProvider:
                 "Engage diffuse mode thinking with a 10-minute break away from screens."
             ),
             recommended_next_action=f"Review active recall flashcards on {topic} or take a restorative rest.",
+        )
+
+    def _mock_discussion_reply(
+        self,
+        title: str,
+        topic: str,
+    ) -> AIDiscussionReplyPayload:
+        """Deterministic fallback AI first-responder for Q&A discussions."""
+        return AIDiscussionReplyPayload(
+            body=(
+                f"Great question regarding **{topic}** (`{title}`).\n\n"
+                "When encountering subtle runtime or architectural behavior here, isolate state transitions "
+                "and verify async lifecycle boundaries before serialization. Ensure database objects are "
+                "explicitly refreshed (`await db.refresh(obj)`) inside the async context after commits "
+                "so expired attributes do not trigger implicit blocking I/O."
+            ),
+            code_snippet=(
+                f"# Recommended pattern for {topic}\n"
+                "await db.commit()\n"
+                "await db.refresh(entity)\n"
+                "return ResponseSchema.model_validate(entity)\n"
+            ),
+        )
+
+    def _mock_portfolio_showcase(
+        self,
+        target_role: str,
+        showcase_type: ShowcaseType,
+        evidence: PortfolioEvidenceSummary,
+        focus_topic: str | None = None,
+    ) -> AIPortfolioPayload:
+        """Deterministic fallback portfolio & STAR resume generator."""
+        subject = focus_topic or (
+            evidence.top_topics[0] if evidence.top_topics else "Distributed Backend Systems"
+        )
+        skills = list(
+            dict.fromkeys(
+                evidence.top_topics
+                + ["Python 3.13", "FastAPI", "SQLAlchemy 2.0", "Asyncio", "MySQL 8"]
+            )
+        )
+
+        return AIPortfolioPayload(
+            title=f"{target_role} Capstone: {subject}",
+            headline=f"{target_role} | Verified Mastery in {subject} & Production Async Architecture",
+            summary=(
+                f"Demonstrated measurable engineering execution targeting {target_role} across {subject}, "
+                f"completing {evidence.completed_lessons_count} technical modules, passing {evidence.code_submissions_passed} "
+                f"architectural code reviews, and achieving a {evidence.average_quiz_score}% average assessment score."
+            ),
+            star_situation=(
+                f"Needed to master production-grade reliability, scalability, and clean architectural boundaries in {subject} "
+                f"while preparing for {target_role} responsibilities."
+            ),
+            star_task=(
+                f"Design, benchmark, and verify end-to-end backend services applying {subject} best practices under "
+                "strict static typing, automated test coverage, and peer/AI architectural review."
+            ),
+            star_action=(
+                f"Completed {evidence.deep_work_minutes} minutes of deliberate deep work, authored and passed "
+                f"{evidence.code_submissions_passed} architectural code evaluations, and completed {evidence.mock_interviews_completed} "
+                "technical mock interview simulations."
+            ),
+            star_result=(
+                f"Achieved {evidence.average_quiz_score}% assessment proficiency across {evidence.quizzes_attempted_count} "
+                "evaluations and built verified production fluency ready for immediate deployment."
+            ),
+            resume_bullets=[
+                f"Engineered resilient {subject} components passing {evidence.code_submissions_passed} automated architectural and complexity audits.",
+                f"Sustained {evidence.average_quiz_score}% mastery across {evidence.quizzes_attempted_count} technical assessments and {evidence.completed_lessons_count} curriculum modules.",
+                f"Completed {evidence.mock_interviews_completed} rigorous technical mock interviews and {evidence.deep_work_minutes}+ minutes of structured deep work.",
+            ],
+            verified_skills=skills[:8],
         )

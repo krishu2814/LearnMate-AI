@@ -2,6 +2,13 @@ from app.db.base import Base
 from app.models.auth import RefreshToken
 from app.models.code_submission import CodeSubmission
 from app.models.course import Course, DifficultyLevel, Lesson, Module
+from app.models.discussion import (
+    DiscussionReply,
+    DiscussionThread,
+    ReplyVote,
+    ThreadStatus,
+    ThreadVote,
+)
 from app.models.flashcard import Flashcard, FlashcardDeck, MasteryStatus
 from app.models.focus import (
     FocusDistractionLog,
@@ -19,6 +26,7 @@ from app.models.interview import (
 )
 from app.models.learning_path import ItemType, LearningPath, LearningPathItem, PathStatus
 from app.models.note import StudyNote
+from app.models.portfolio import PortfolioItem, ShowcaseType
 from app.models.progress import LessonProgress, ProgressStatus
 from app.models.quiz import QuestionType, Quiz, QuizAnswer, QuizAttempt, QuizQuestion
 from app.models.srs import ReviewItem
@@ -30,6 +38,8 @@ __all__ = [
     "CodeSubmission",
     "Course",
     "DifficultyLevel",
+    "DiscussionReply",
+    "DiscussionThread",
     "Flashcard",
     "FlashcardDeck",
     "FocusDistractionLog",
@@ -50,6 +60,7 @@ __all__ = [
     "MasteryStatus",
     "Module",
     "PathStatus",
+    "PortfolioItem",
     "ProgressStatus",
     "QuestionType",
     "Quiz",
@@ -57,9 +68,13 @@ __all__ = [
     "QuizAttempt",
     "QuizQuestion",
     "RefreshToken",
+    "ReplyVote",
     "ReviewItem",
+    "ShowcaseType",
     "SkillLevel",
     "StudyNote",
+    "ThreadStatus",
+    "ThreadVote",
     "User",
     "UserBadge",
 ]

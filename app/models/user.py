@@ -10,12 +10,14 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 if TYPE_CHECKING:
     from app.models.auth import RefreshToken
     from app.models.code_submission import CodeSubmission
+    from app.models.discussion import DiscussionReply, DiscussionThread
     from app.models.flashcard import FlashcardDeck
     from app.models.focus import FocusSession
     from app.models.gamification import GamificationProfile, UserBadge
     from app.models.interview import InterviewSession
     from app.models.learning_path import LearningPath
     from app.models.note import StudyNote
+    from app.models.portfolio import PortfolioItem
     from app.models.progress import LessonProgress
     from app.models.srs import ReviewItem
 
@@ -136,6 +138,20 @@ class User(Base, UUIDMixin, TimestampMixin):
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",
+    )
+    discussion_threads: Mapped[list["DiscussionThread"]] = relationship(
+        "DiscussionThread",
+        back_populates="author",
+        cascade="all, delete-orphan",
+    )
+    discussion_replies: Mapped[list["DiscussionReply"]] = relationship(
+        "DiscussionReply",
+        back_populates="author",
+    )
+    portfolio_items: Mapped[list["PortfolioItem"]] = relationship(
+        "PortfolioItem",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
     def __init__(

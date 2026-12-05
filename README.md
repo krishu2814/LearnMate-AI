@@ -5,6 +5,8 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 ## Core Features
 
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
+- **AI Resume & STAR Project Showcase Generator:** Aggregates real platform proof-of-work telemetry (completed lessons, quiz scores, passed code reviews, mock interviews, deep work minutes) into ATS-optimized resume bullet points, STAR methodology project breakdowns, and clean Markdown exports.
+- **Community Q&A & Peer Learning Forum with AI First-Responder:** Lesson- and course-anchored technical Q&A threads where Gemini immediately posts an authoritative Teaching Assistant answer, paired with peer replies, best-answer acceptance (+25 XP peer bonus), idempotent upvoting, and full-text/tag discovery.
 - **AI Deep Work & Pomodoro Focus Session Tracker:** Structured interval timers (`pomodoro`, `deep_work`, `quick_sprint`, `custom`) anchored to lessons or topics, distraction logging, focus self-rating (1–5), post-session AI Debrief synthesizing accomplishments, cognitive load rating, and retention advice with gamification XP rewards.
 - **AI Technical Mock Interview & Viva Simulator:** Interactive multi-turn technical interviews and oral exams with customizable personas (FAANG Bar Raiser, Pragmatic Startup, Encouraging Mentor, Academic Viva), turn-by-turn answer evaluation with key concepts covered/missed, holistic rubric scoring, hiring verdicts (`strong_hire` to `no_hire`), and personalized preparation roadmaps.
 - **AI Study Companion Notes & Cheat Sheet Synthesizer:** Transform complex lessons or topics into publication-grade study guides and revision cheat sheets (`cheat_sheet`, `comprehensive_guide`, `quick_summary`, `interview_prep`) via Gemini structured outputs, complete with key concepts, pitfalls, mnemonics, quick-reference formulas/code blocks, tags, search, and markdown export.
@@ -33,6 +35,26 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 - **Testing:** Pytest & Pytest-Asyncio
 
 ## API Overview
+
+### AI Resume & STAR Project Showcase Generator (`/api/v1/portfolio`)
+- `GET /api/v1/portfolio/evidence` - Preview verified platform proof-of-work telemetry across all modules.
+- `POST /api/v1/portfolio/generate` - Synthesize ATS resume bullets and STAR project showcases via Gemini (+20 XP).
+- `GET /api/v1/portfolio` - List saved resume profiles, STAR projects, and skill matrices.
+- `GET /api/v1/portfolio/{id}` - Retrieve complete STAR showcase and evidence snapshot (owner or public).
+- `PATCH /api/v1/portfolio/{id}` - Refine showcase summary, bullets, or public visibility (`is_public`).
+- `DELETE /api/v1/portfolio/{id}` - Permanently delete a portfolio showcase.
+- `GET /api/v1/portfolio/{id}/export` - Export clean ATS / GitHub README-ready Markdown.
+
+### Community Q&A & Peer Learning Forum (`/api/v1/discussions`)
+- `POST /api/v1/discussions/threads` - Ask a technical question with optional immediate Gemini AI First-Responder answer (+10 XP).
+- `GET /api/v1/discussions/threads` - Browse community Q&A threads ranked by upvotes with search, topic, status, and tag filters.
+- `GET /api/v1/discussions/threads/{id}` - Retrieve full thread details along with AI TA and peer replies.
+- `PATCH /api/v1/discussions/threads/{id}` - Update thread content, tags, or status (author only).
+- `DELETE /api/v1/discussions/threads/{id}` - Delete a discussion thread (author only).
+- `POST /api/v1/discussions/threads/{id}/replies` - Post a peer answer or code snippet (+15 XP).
+- `POST /api/v1/discussions/threads/{id}/replies/{reply_id}/accept` - Accept best solution and resolve thread (+25 XP peer bonus).
+- `POST /api/v1/discussions/threads/{id}/upvote` - Idempotently toggle upvote on a thread.
+- `POST /api/v1/discussions/replies/{reply_id}/upvote` - Idempotently toggle upvote on a reply.
 
 ### AI Deep Work & Pomodoro Focus Session Tracker (`/api/v1/focus`)
 - `POST /api/v1/focus/sessions` - Start a new Pomodoro or deep work focus block.
