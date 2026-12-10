@@ -66,4 +66,3 @@ async def cache_delete_pattern(pattern: str) -> int:
     except Exception as exc:  # noqa: BLE001
         logger.warning("redis_cache_invalidate_failed", pattern=pattern, error=str(exc))
     return deleted
-

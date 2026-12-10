@@ -5,6 +5,7 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 ## Core Features
 
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
+- **Admin & Instructor Content Authoring API:** Privileged superuser workflows for creating, publishing/unpublishing, and deleting courses, modules, lessons, catalog quizzes, and achievement badges with automatic Redis cache invalidation and platform-wide operational telemetry.
 - **AI Resume & STAR Project Showcase Generator:** Aggregates real platform proof-of-work telemetry (completed lessons, quiz scores, passed code reviews, mock interviews, deep work minutes) into ATS-optimized resume bullet points, STAR methodology project breakdowns, and clean Markdown exports.
 - **Community Q&A & Peer Learning Forum with AI First-Responder:** Lesson- and course-anchored technical Q&A threads where Gemini immediately posts an authoritative Teaching Assistant answer, paired with peer replies, best-answer acceptance (+25 XP peer bonus), idempotent upvoting, and full-text/tag discovery.
 - **AI Deep Work & Pomodoro Focus Session Tracker:** Structured interval timers (`pomodoro`, `deep_work`, `quick_sprint`, `custom`) anchored to lessons or topics, distraction logging, focus self-rating (1–5), post-session AI Debrief synthesizing accomplishments, cognitive load rating, and retention advice with gamification XP rewards.
@@ -36,6 +37,15 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 - **Testing:** Pytest & Pytest-Asyncio
 
 ## API Overview
+
+### Admin & Instructor Content Authoring (`/api/v1/admin`) *(Superuser Required)*
+- `GET /api/v1/admin/stats` - System-wide telemetry (users, courses, lessons, quizzes, badges, threads, focus minutes).
+- `GET /api/v1/admin/courses` - List all courses including unpublished drafts.
+- `POST /api/v1/admin/courses` / `PATCH /api/v1/admin/courses/{id}` / `DELETE /api/v1/admin/courses/{id}` - Manage courses with automatic catalog cache invalidation.
+- `POST /api/v1/admin/courses/{id}/modules` / `PATCH /api/v1/admin/modules/{id}` / `DELETE /api/v1/admin/modules/{id}` - Manage curriculum modules.
+- `POST /api/v1/admin/modules/{id}/lessons` / `PATCH /api/v1/admin/lessons/{id}` / `DELETE /api/v1/admin/lessons/{id}` - Manage Markdown lesson content and ordering.
+- `POST /api/v1/admin/quizzes` / `POST /api/v1/admin/quizzes/{id}/questions` / `DELETE /api/v1/admin/quizzes/{id}` - Author and delete catalog quizzes and questions.
+- `POST /api/v1/admin/badges` / `DELETE /api/v1/admin/badges/{id}` - Register and remove achievement badges.
 
 ### AI Resume & STAR Project Showcase Generator (`/api/v1/portfolio`)
 - `GET /api/v1/portfolio/evidence` - Preview verified platform proof-of-work telemetry across all modules.
