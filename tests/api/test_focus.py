@@ -307,6 +307,26 @@ async def test_focus_row_level_isolation(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_focus_nonexistent_references_return_404(client: AsyncClient):
+    headers = await get_auth_headers(client, random_email())
+    fake_id = str(uuid.uuid4())
+
+    bad_lesson = await client.post(
+        "/api/v1/focus/sessions",
+        headers=headers,
+        json={"title": "Invalid Lesson", "topic": "Testing", "lesson_id": fake_id},
+    )
+    assert bad_lesson.status_code == 404
+
+    bad_course = await client.post(
+        "/api/v1/focus/sessions",
+        headers=headers,
+        json={"title": "Invalid Course", "topic": "Testing", "course_id": fake_id},
+    )
+    assert bad_course.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_unauthenticated_focus_rejected(client: AsyncClient):
     resp = await client.get("/api/v1/focus/sessions/active")
     assert resp.status_code == 401

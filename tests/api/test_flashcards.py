@@ -215,13 +215,22 @@ async def test_flashcard_row_level_isolation(client: AsyncClient):
     headers_a = await get_auth_headers(client, random_email())
     headers_b = await get_auth_headers(client, random_email())
 
-    # User A creates a private deck
+    # User A creates a private deck with one card
     create_resp = await client.post(
         "/api/v1/flashcards/decks",
         headers=headers_a,
-        json={"title": "User A Private Deck", "topic": "Security", "is_public": False},
+        json={
+            "title": "User A Private Deck",
+            "topic": "Security",
+            "is_public": False,
+            "cards": [
+                {"front": "What is least privilege?", "back": "Grant minimum access needed."}
+            ],
+        },
     )
+    assert create_resp.status_code == 201
     deck_id = create_resp.json()["id"]
+    card_id = create_resp.json()["cards"][0]["id"]
 
     # User B cannot access User A's private deck -> 404
     get_b = await client.get(f"/api/v1/flashcards/decks/{deck_id}", headers=headers_b)
@@ -230,6 +239,27 @@ async def test_flashcard_row_level_isolation(client: AsyncClient):
     # User B cannot delete User A's deck -> 404
     del_b = await client.delete(f"/api/v1/flashcards/decks/{deck_id}", headers=headers_b)
     assert del_b.status_code == 404
+
+    # User A updates deck title and makes it public (regression check for MissingGreenlet after commit)
+    patch_a = await client.patch(
+        f"/api/v1/flashcards/decks/{deck_id}",
+        headers=headers_a,
+        json={"title": "User A Public Deck", "is_public": True},
+    )
+    assert patch_a.status_code == 200
+    assert patch_a.json()["title"] == "User A Public Deck"
+    assert patch_a.json()["is_public"] is True
+
+    # User B can read the public deck, but cannot study/mutate User A's cards -> 403
+    get_b_public = await client.get(f"/api/v1/flashcards/decks/{deck_id}", headers=headers_b)
+    assert get_b_public.status_code == 200
+
+    study_b = await client.post(
+        f"/api/v1/flashcards/decks/{deck_id}/study",
+        headers=headers_b,
+        json={"reviews": [{"card_id": card_id, "rating": 4}]},
+    )
+    assert study_b.status_code == 403
 
 
 @pytest.mark.asyncio

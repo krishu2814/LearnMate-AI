@@ -11,6 +11,7 @@ from app.models.focus import (
     FocusSessionStatus,
 )
 from app.repositories.focus_repo import FocusRepository
+from app.repositories.learning_repo import LearningRepository
 from app.schemas.focus import (
     FocusAnalyticsResponse,
     FocusDistractionCreate,
@@ -28,6 +29,7 @@ class FocusService:
     def __init__(self, db: AsyncSession, ai_provider: GeminiProvider | None = None):
         self.db = db
         self.repo = FocusRepository(db)
+        self.learning_repo = LearningRepository(db)
         self.ai = ai_provider or GeminiProvider()
 
     async def start_session(
@@ -42,6 +44,15 @@ class FocusService:
                 f"Active focus session '{active.title}' ({active.status.value}) is already in progress. "
                 "Complete or abandon it before starting a new session."
             )
+
+        if payload.lesson_id:
+            lesson = await self.learning_repo.get_lesson_by_id(payload.lesson_id)
+            if not lesson:
+                raise NotFoundException(f"Lesson '{payload.lesson_id}' not found")
+        if payload.course_id:
+            course = await self.learning_repo.get_course_by_id(payload.course_id)
+            if not course:
+                raise NotFoundException(f"Course '{payload.course_id}' not found")
 
         session = FocusSession(
             user_id=user_id,

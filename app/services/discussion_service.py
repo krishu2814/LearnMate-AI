@@ -115,6 +115,10 @@ class DiscussionService:
             if not lesson:
                 raise NotFoundException(f"Lesson '{payload.lesson_id}' not found")
             lesson_context = f"Lesson: {lesson.title}\n{lesson.content[:1200]}"
+        if payload.course_id:
+            course = await self.learning_repo.get_course_by_id(payload.course_id)
+            if not course:
+                raise NotFoundException(f"Course '{payload.course_id}' not found")
 
         thread = DiscussionThread(
             user_id=user_id,

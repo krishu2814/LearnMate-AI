@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.prompts.flashcard_prompts import build_flashcard_generation_prompt
 from app.ai.providers.gemini import GeminiProvider
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.core.logging import logger
 from app.models.flashcard import Flashcard, FlashcardDeck, MasteryStatus
 from app.repositories.flashcard_repo import FlashcardRepository
@@ -215,6 +215,7 @@ class FlashcardService:
             deck.is_public = payload.is_public
 
         await self.db.commit()
+        await self.db.refresh(deck)
         return await self._format_deck_detail_response(deck)
 
     async def delete_deck(self, user_id: str, deck_id: str) -> None:
@@ -241,6 +242,8 @@ class FlashcardService:
         deck = await self.repo.get_deck_by_id(deck_id=deck_id, user_id=user_id)
         if not deck:
             raise NotFoundException(f"Flashcard deck '{deck_id}' not found")
+        if deck.user_id != user_id:
+            raise ForbiddenException("You can only record Leitner study progress on your own decks")
 
         cards_map = {card.id: card for card in deck.cards}
         results: list[CardReviewResult] = []

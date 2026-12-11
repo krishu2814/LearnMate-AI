@@ -83,67 +83,68 @@ class User(Base, UUIDMixin, TimestampMixin):
         "LearningPath",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     lesson_progress: Mapped[list["LessonProgress"]] = relationship(
         "LessonProgress",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     review_items: Mapped[list["ReviewItem"]] = relationship(
         "ReviewItem",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     code_submissions: Mapped[list["CodeSubmission"]] = relationship(
         "CodeSubmission",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     gamification_profile: Mapped[Optional["GamificationProfile"]] = relationship(
         "GamificationProfile",
         back_populates="user",
         uselist=False,
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     badges: Mapped[list["UserBadge"]] = relationship(
         "UserBadge",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     flashcard_decks: Mapped[list["FlashcardDeck"]] = relationship(
         "FlashcardDeck",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     study_notes: Mapped[list["StudyNote"]] = relationship(
         "StudyNote",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     interview_sessions: Mapped[list["InterviewSession"]] = relationship(
         "InterviewSession",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     focus_sessions: Mapped[list["FocusSession"]] = relationship(
         "FocusSession",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )
     discussion_threads: Mapped[list["DiscussionThread"]] = relationship(
         "DiscussionThread",
         back_populates="author",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     discussion_replies: Mapped[list["DiscussionReply"]] = relationship(
         "DiscussionReply",
@@ -153,11 +154,13 @@ class User(Base, UUIDMixin, TimestampMixin):
         "PortfolioItem",
         back_populates="user",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     notifications: Mapped[list["Notification"]] = relationship(
         "Notification",
         back_populates="user",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
     def __init__(

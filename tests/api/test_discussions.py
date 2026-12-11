@@ -228,6 +228,24 @@ async def test_thread_author_update_delete_and_permissions(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_discussion_nonexistent_course_returns_404(client: AsyncClient):
+    headers = await get_auth_headers(client, random_email())
+    fake_id = str(uuid.uuid4())
+
+    resp = await client.post(
+        "/api/v1/discussions/threads",
+        headers=headers,
+        json={
+            "title": "Invalid Course Reference",
+            "body": "Ensuring missing course_id yields 404 instead of DB error.",
+            "topic": "Validation",
+            "course_id": fake_id,
+        },
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_unauthenticated_discussion_mutations_rejected(client: AsyncClient):
     resp = await client.post(
         "/api/v1/discussions/threads",
