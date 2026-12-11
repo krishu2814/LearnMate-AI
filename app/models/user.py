@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from app.models.interview import InterviewSession
     from app.models.learning_path import LearningPath
     from app.models.note import StudyNote
+    from app.models.notification import Notification
     from app.models.portfolio import PortfolioItem
     from app.models.progress import LessonProgress
     from app.models.srs import ReviewItem
@@ -150,6 +151,11 @@ class User(Base, UUIDMixin, TimestampMixin):
     )
     portfolio_items: Mapped[list["PortfolioItem"]] = relationship(
         "PortfolioItem",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    notifications: Mapped[list["Notification"]] = relationship(
+        "Notification",
         back_populates="user",
         cascade="all, delete-orphan",
     )

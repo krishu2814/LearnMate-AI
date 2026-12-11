@@ -13,6 +13,7 @@ from app.api.v1.interviews import router as interviews_router
 from app.api.v1.learning_paths import router as learning_paths_router
 from app.api.v1.lessons import router as lessons_router
 from app.api.v1.notes import router as notes_router
+from app.api.v1.notifications import router as notifications_router
 from app.api.v1.portfolio import router as portfolio_router
 from app.api.v1.progress import router as progress_router
 from app.api.v1.quizzes import router as quizzes_router
@@ -38,3 +39,4 @@ api_v1_router.include_router(focus_router)
 api_v1_router.include_router(discussions_router)
 api_v1_router.include_router(portfolio_router)
 api_v1_router.include_router(admin_router)
+api_v1_router.include_router(notifications_router)

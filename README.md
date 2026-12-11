@@ -5,6 +5,7 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 ## Core Features
 
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
+- **Background Workers, Maintenance Scheduler & Notification Inbox:** Periodic asyncio scheduler and on-demand worker tasks (`app/workers/`) that prune expired/stale refresh tokens, dispatch deduplicated SRS spaced-repetition review reminders and streak-at-risk alerts, and manage a persistent notification inbox (`/api/v1/notifications`).
 - **Admin & Instructor Content Authoring API:** Privileged superuser workflows for creating, publishing/unpublishing, and deleting courses, modules, lessons, catalog quizzes, and achievement badges with automatic Redis cache invalidation and platform-wide operational telemetry.
 - **AI Resume & STAR Project Showcase Generator:** Aggregates real platform proof-of-work telemetry (completed lessons, quiz scores, passed code reviews, mock interviews, deep work minutes) into ATS-optimized resume bullet points, STAR methodology project breakdowns, and clean Markdown exports.
 - **Community Q&A & Peer Learning Forum with AI First-Responder:** Lesson- and course-anchored technical Q&A threads where Gemini immediately posts an authoritative Teaching Assistant answer, paired with peer replies, best-answer acceptance (+25 XP peer bonus), idempotent upvoting, and full-text/tag discovery.
@@ -38,8 +39,16 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 
 ## API Overview
 
+### Notifications & Background Reminders (`/api/v1/notifications`)
+- `GET /api/v1/notifications` - Retrieve paginated notification inbox (`unread_only`, `notification_type`) and unread count.
+- `POST /api/v1/notifications/check-reminders` - Trigger immediate SRS due-review & streak-at-risk reminder scan for current user.
+- `POST /api/v1/notifications/{id}/read` - Mark a single notification as read.
+- `POST /api/v1/notifications/read-all` - Bulk mark all unread alerts as read.
+- `DELETE /api/v1/notifications/{id}` - Permanently delete a notification.
+
 ### Admin & Instructor Content Authoring (`/api/v1/admin`) *(Superuser Required)*
 - `GET /api/v1/admin/stats` - System-wide telemetry (users, courses, lessons, quizzes, badges, threads, focus minutes).
+- `POST /api/v1/admin/workers/run-maintenance` - Trigger platform-wide background maintenance jobs (token pruning, SRS & streak digests).
 - `GET /api/v1/admin/courses` - List all courses including unpublished drafts.
 - `POST /api/v1/admin/courses` / `PATCH /api/v1/admin/courses/{id}` / `DELETE /api/v1/admin/courses/{id}` - Manage courses with automatic catalog cache invalidation.
 - `POST /api/v1/admin/courses/{id}/modules` / `PATCH /api/v1/admin/modules/{id}` / `DELETE /api/v1/admin/modules/{id}` - Manage curriculum modules.

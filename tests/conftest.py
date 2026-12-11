@@ -36,7 +36,9 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
     and disables global rate limiting by default (dedicated tests re-enable it explicitly).
     """
     prev_rate_limit = settings.RATE_LIMIT_ENABLED
+    prev_worker = settings.BACKGROUND_WORKER_ENABLED
     settings.RATE_LIMIT_ENABLED = False
+    settings.BACKGROUND_WORKER_ENABLED = False
 
     engine = create_async_engine(settings.ASYNC_DATABASE_URL, poolclass=NullPool)
     session_factory = async_sessionmaker(
@@ -63,6 +65,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
 
     app.dependency_overrides.pop(get_db, None)
     settings.RATE_LIMIT_ENABLED = prev_rate_limit
+    settings.BACKGROUND_WORKER_ENABLED = prev_worker
     await close_redis()
     await app_engine.dispose()
     await engine.dispose()

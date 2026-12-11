@@ -26,6 +26,7 @@ from app.models.interview import (
 )
 from app.models.learning_path import ItemType, LearningPath, LearningPathItem, PathStatus
 from app.models.note import StudyNote
+from app.models.notification import Notification, NotificationType
 from app.models.portfolio import PortfolioItem, ShowcaseType
 from app.models.progress import LessonProgress, ProgressStatus
 from app.models.quiz import QuestionType, Quiz, QuizAnswer, QuizAttempt, QuizQuestion
@@ -59,6 +60,8 @@ __all__ = [
     "LessonProgress",
     "MasteryStatus",
     "Module",
+    "Notification",
+    "NotificationType",
     "PathStatus",
     "PortfolioItem",
     "ProgressStatus",

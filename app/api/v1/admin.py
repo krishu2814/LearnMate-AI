@@ -25,8 +25,10 @@ from app.schemas.course import (
     LessonDetailResponse,
     ModuleResponse,
 )
+from app.schemas.notification import WorkerDigestRunResponse
 from app.schemas.quiz import QuizDetailResponse, QuizQuestionDetailResponse
 from app.services.admin_service import AdminService
+from app.workers.tasks.maintenance import run_all_maintenance_tasks
 
 router = APIRouter(
     prefix="/admin",
@@ -289,3 +291,23 @@ async def delete_badge(
     """Delete an achievement badge from the system."""
     service = AdminService(db)
     await service.delete_badge(badge_id=badge_id)
+
+
+# --- Background Workers ---
+
+
+@router.post(
+    "/workers/run-maintenance",
+    response_model=WorkerDigestRunResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Execute platform background maintenance & reminder workers",
+)
+async def run_maintenance_worker(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> WorkerDigestRunResponse:
+    """
+    Manually execute scheduled background worker jobs:
+    prune expired refresh tokens, dispatch due SRS review reminders,
+    and alert learners whose daily streaks are at risk.
+    """
+    return await run_all_maintenance_tasks(db)

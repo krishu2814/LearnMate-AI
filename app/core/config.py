@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     CACHE_ENABLED: bool = True
     CACHE_TTL_SECONDS: int = 120
 
+    # Background Worker Scheduler
+    BACKGROUND_WORKER_ENABLED: bool = True
+    WORKER_INTERVAL_SECONDS: int = 3600
+
     # MySQL Database Settings
     MYSQL_SERVER: str = "localhost"
     MYSQL_PORT: int = 3306

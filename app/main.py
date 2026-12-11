@@ -21,6 +21,9 @@ from app.core.exceptions import (
 from app.core.logging import logger, setup_logging
 from app.db.redis import check_redis_health, close_redis
 from app.db.session import check_db_health, engine
+from app.workers.scheduler import BackgroundScheduler
+
+_scheduler = BackgroundScheduler()
 
 
 @asynccontextmanager
@@ -28,10 +31,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifecycle management: startup and graceful shutdown."""
     setup_logging()
     logger.info("app_starting", app_name=settings.PROJECT_NAME, env=settings.ENVIRONMENT)
+    _scheduler.start()
 
     yield
 
     logger.info("app_shutting_down")
+    await _scheduler.stop()
     await close_redis()
     await engine.dispose()
     logger.info("app_stopped_cleanly")
