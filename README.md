@@ -24,7 +24,7 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 - **Progress Tracking & Analytics:** Real-time lesson progress lifecycle (`not_started`, `in_progress`, `completed`), time tracking, and dashboard analytics.
 - **Adaptive Quizzes & Scoring:** Immediate grading, question ordering, history tracking, and row-level ownership isolation.
 - **Redis Rate Limiting & Response Caching:** Atomic Lua-backed fixed-window rate limiting on authentication and AI endpoints (`X-RateLimit-*` / `Retry-After` headers, `429 RATE_LIMIT_EXCEEDED`), coupled with automatic JSON caching and cache invalidation for course catalogs and leaderboards.
-- **Enterprise Observability, CI & Health:** Health checks (`/health/live`, `/health/ready`), distributed tracing IDs (`X-Request-ID`), process latency (`X-Process-Time`), structured JSON logging via structlog, config-driven CORS origins, and GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+- **Enterprise Observability & Health:** Health checks (`/health/live`, `/health/ready`), distributed tracing IDs (`X-Request-ID`), process latency (`X-Process-Time`), structured JSON logging via structlog, and config-driven CORS origins.
 
 ## Architecture & Technology Stack
 
