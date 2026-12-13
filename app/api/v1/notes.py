@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.dependencies import get_current_user
 from app.models.user import User
@@ -24,6 +25,7 @@ router = APIRouter(prefix="/notes", tags=["AI Study Notes & Revision Synthesizer
     response_model=NoteResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Synthesize a structured study guide and cheat sheet with AI",
+    dependencies=[Depends(rate_limit("ai"))],
 )
 async def synthesize_note(
     payload: AISynthesizeNoteRequest,

@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.dependencies import get_current_user
 from app.models.interview import InterviewStatus
@@ -24,6 +25,7 @@ router = APIRouter(prefix="/interviews", tags=["AI Mock Interview & Viva Simulat
     response_model=InterviewSessionDetailResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Start a new AI technical mock interview or viva session",
+    dependencies=[Depends(rate_limit("ai"))],
 )
 async def start_interview(
     payload: InterviewCreateRequest,

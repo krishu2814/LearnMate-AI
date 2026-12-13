@@ -58,11 +58,18 @@ def create_application() -> FastAPI:
     # CORS configuration
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # Restrict to specific frontend domains in production
+        allow_origins=settings.CORS_ORIGINS,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Request-ID", "X-Process-Time"],
+        expose_headers=[
+            "X-Request-ID",
+            "X-Process-Time",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After",
+        ],
     )
 
     # Request ID and Latency Middleware
@@ -76,6 +83,12 @@ def create_application() -> FastAPI:
         process_time = time.perf_counter() - start_time
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time"] = f"{process_time:.4f}s"
+
+        rl_headers: dict[str, str] | None = getattr(request.state, "rate_limit_headers", None)
+        if rl_headers:
+            for k, v in rl_headers.items():
+                response.headers.setdefault(k, v)
+
         return response
 
     # -------------------------------------------------------------

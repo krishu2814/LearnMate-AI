@@ -15,12 +15,21 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
+    CORS_ORIGINS: list[str] = ["*"]
 
     # Security & Tokens
     SECRET_KEY: str = "insecure_dev_secret_key_change_in_production_32bytes_minimum"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+
+    # Rate Limiting & Caching (Redis)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_DEFAULT_PER_MINUTE: int = 120
+    RATE_LIMIT_AUTH_PER_MINUTE: int = 20
+    RATE_LIMIT_AI_PER_MINUTE: int = 30
+    CACHE_ENABLED: bool = True
+    CACHE_TTL_SECONDS: int = 120
 
     # MySQL Database Settings
     MYSQL_SERVER: str = "localhost"

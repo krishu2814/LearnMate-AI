@@ -3,6 +3,7 @@ import math
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache_delete_pattern, cache_get_json, cache_set_json
 from app.core.logging import logger
 from app.models.gamification import GamificationProfile
 from app.repositories.gamification_repo import GamificationRepository
@@ -91,25 +92,40 @@ class GamificationService:
         limit: int = 20,
     ) -> LeaderboardResponse:
         """Fetch ranked leaderboard entries and authenticated user rank."""
-        leaderboard_rows = await self.repo.get_leaderboard(limit=limit)
         user_rank = await self.repo.get_user_rank(current_user_id)
+        cache_key = f"cache:leaderboard:top:{limit}"
+        cached_entries = await cache_get_json(cache_key)
 
         entries: list[LeaderboardEntry] = []
         user_entry: LeaderboardEntry | None = None
 
-        for rank_idx, (prof, user, badge_cnt) in enumerate(leaderboard_rows, start=1):
-            entry = LeaderboardEntry(
-                rank=rank_idx,
-                user_id=user.id,
-                full_name=user.full_name or "Anonymous Scholar",
-                total_xp=prof.total_xp,
-                current_level=prof.current_level,
-                current_streak=prof.current_streak,
-                badges_count=badge_cnt,
+        if cached_entries is not None:
+            for item in cached_entries:
+                entry = LeaderboardEntry.model_validate(item)
+                entries.append(entry)
+                if entry.user_id == current_user_id:
+                    user_entry = entry
+        else:
+            leaderboard_rows = await self.repo.get_leaderboard(limit=limit)
+            for rank_idx, (prof, user, badge_cnt) in enumerate(leaderboard_rows, start=1):
+                entry = LeaderboardEntry(
+                    rank=rank_idx,
+                    user_id=user.id,
+                    full_name=user.full_name or "Anonymous Scholar",
+                    total_xp=prof.total_xp,
+                    current_level=prof.current_level,
+                    current_streak=prof.current_streak,
+                    badges_count=badge_cnt,
+                )
+                entries.append(entry)
+                if user.id == current_user_id:
+                    user_entry = entry
+
+            await cache_set_json(
+                cache_key,
+                [e.model_dump(mode="json") for e in entries],
+                ttl_seconds=60,
             )
-            entries.append(entry)
-            if user.id == current_user_id:
-                user_entry = entry
 
         # If current user is not in top limit, fetch their specific entry
         if user_entry is None and user_rank is not None:
@@ -199,6 +215,8 @@ class GamificationService:
             profile.current_level = self.calculate_level(profile.total_xp)
 
         await self.db.commit()
+        if total_xp_awarded > 0:
+            await cache_delete_pattern("cache:leaderboard:*")
 
         logger.info(
             "gamification_synced",
@@ -240,6 +258,7 @@ class GamificationService:
         profile.total_xp += amount
         profile.current_level = self.calculate_level(profile.total_xp)
         await self.db.commit()
+        await cache_delete_pattern("cache:leaderboard:*")
         return profile.total_xp
 
     def _update_streak(self, profile: GamificationProfile, today: datetime.date) -> bool:

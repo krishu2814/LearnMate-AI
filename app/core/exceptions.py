@@ -131,6 +131,7 @@ def build_error_response(
     message: str,
     request_id: str | None = None,
     details: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Standardized error envelope across the entire API."""
     content = {
@@ -141,17 +142,25 @@ def build_error_response(
             "details": details or {},
         }
     }
-    return JSONResponse(status_code=status_code, content=content)
+    return JSONResponse(status_code=status_code, content=content, headers=headers)
 
 
 async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
     request_id = request.headers.get("X-Request-ID")
+    headers: dict[str, str] | None = None
+    if (
+        exc.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        and "retry_after_seconds" in exc.details
+    ):
+        headers = {"Retry-After": str(exc.details["retry_after_seconds"])}
+
     return build_error_response(
         status_code=exc.status_code,
         code=exc.code,
         message=exc.message,
         request_id=request_id,
         details=exc.details,
+        headers=headers,
     )
 
 

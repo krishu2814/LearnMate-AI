@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.schemas.auth import (
     LoginRequest,
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new student account",
+    dependencies=[Depends(rate_limit("auth"))],
 )
 async def register(
     payload: UserRegister,
@@ -35,6 +37,7 @@ async def register(
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate and obtain access + refresh tokens",
+    dependencies=[Depends(rate_limit("auth"))],
 )
 async def login(
     payload: LoginRequest,
@@ -53,6 +56,7 @@ async def login(
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
     summary="Rotate refresh token and get a fresh access token",
+    dependencies=[Depends(rate_limit("auth"))],
 )
 async def refresh_token(
     payload: RefreshTokenRequest,

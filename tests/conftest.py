@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
+from app.db.redis import close_redis
+from app.db.session import engine as app_engine
 from app.db.session import get_db
 from app.main import app
 
@@ -22,6 +24,7 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
     async with session_factory() as session:
         yield session
 
+    await close_redis()
     await engine.dispose()
 
 
@@ -29,8 +32,12 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 async def client() -> AsyncGenerator[AsyncClient, None]:
     """
     Test client for FastAPI asynchronous API endpoints.
-    Overrides get_db with a loop-safe NullPool async session per HTTP request.
+    Overrides get_db with a loop-safe NullPool async session per HTTP request,
+    and disables global rate limiting by default (dedicated tests re-enable it explicitly).
     """
+    prev_rate_limit = settings.RATE_LIMIT_ENABLED
+    settings.RATE_LIMIT_ENABLED = False
+
     engine = create_async_engine(settings.ASYNC_DATABASE_URL, poolclass=NullPool)
     session_factory = async_sessionmaker(
         bind=engine,
@@ -55,4 +62,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
         yield ac
 
     app.dependency_overrides.pop(get_db, None)
+    settings.RATE_LIMIT_ENABLED = prev_rate_limit
+    await close_redis()
+    await app_engine.dispose()
     await engine.dispose()

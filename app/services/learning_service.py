@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache_get_json, cache_set_json
 from app.core.exceptions import NotFoundException
 from app.models.course import DifficultyLevel
 from app.models.learning_path import LearningPath, LearningPathItem
@@ -31,14 +32,31 @@ class LearningService:
         difficulty: DifficultyLevel | None = None,
         subject_tag: str | None = None,
     ) -> list[CourseResponse]:
+        diff_key = difficulty.value if difficulty else "all"
+        tag_key = subject_tag.strip().lower() if subject_tag else "all"
+        cache_key = f"cache:courses:{diff_key}:{tag_key}"
+
+        cached = await cache_get_json(cache_key)
+        if cached is not None:
+            return [CourseResponse.model_validate(item) for item in cached]
+
         courses = await self.repo.get_courses(difficulty=difficulty, subject_tag=subject_tag)
-        return [CourseResponse.model_validate(c) for c in courses]
+        responses = [CourseResponse.model_validate(c) for c in courses]
+        await cache_set_json(cache_key, [r.model_dump(mode="json") for r in responses])
+        return responses
 
     async def get_course(self, course_id: str) -> CourseDetailResponse:
+        cache_key = f"cache:course:{course_id}"
+        cached = await cache_get_json(cache_key)
+        if cached is not None:
+            return CourseDetailResponse.model_validate(cached)
+
         course = await self.repo.get_course_by_id(course_id)
         if not course:
             raise NotFoundException(f"Course '{course_id}' not found")
-        return CourseDetailResponse.model_validate(course)
+        response = CourseDetailResponse.model_validate(course)
+        await cache_set_json(cache_key, response.model_dump(mode="json"))
+        return response
 
     async def create_learning_path(
         self,
