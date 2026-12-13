@@ -1,5 +1,7 @@
-from pydantic import computed_field
+from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_INSECURE_SECRET = "insecure_dev_secret_key_change_in_production_32bytes_minimum"
 
 
 class Settings(BaseSettings):
@@ -18,7 +20,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["*"]
 
     # Security & Tokens
-    SECRET_KEY: str = "insecure_dev_secret_key_change_in_production_32bytes_minimum"
+    SECRET_KEY: str = _DEFAULT_INSECURE_SECRET
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
@@ -70,6 +72,20 @@ class Settings(BaseSettings):
     @property
     def REDIS_URL(self) -> str:
         return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/0"
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        """Enforce safe secret and CORS configuration outside dev/test environments."""
+        if self.ENVIRONMENT.lower() in {"production", "prod"}:
+            if self.SECRET_KEY == _DEFAULT_INSECURE_SECRET or len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "Production ENVIRONMENT requires a unique SECRET_KEY of at least 32 characters."
+                )
+            if "*" in self.CORS_ORIGINS:
+                raise ValueError(
+                    "Production ENVIRONMENT does not allow wildcard '*' in CORS_ORIGINS."
+                )
+        return self
 
 
 settings = Settings()

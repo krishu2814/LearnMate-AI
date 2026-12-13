@@ -60,11 +60,11 @@ def create_application() -> FastAPI:
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_exception_handler)  # type: ignore[arg-type]
 
-    # CORS configuration
+    # CORS configuration (disable credentials when wildcard origin is active per CORS spec)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
-        allow_credentials=True,
+        allow_credentials="*" not in settings.CORS_ORIGINS,
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=[
@@ -77,7 +77,7 @@ def create_application() -> FastAPI:
         ],
     )
 
-    # Request ID and Latency Middleware
+    # Request ID, Security Headers, and Latency Middleware
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next) -> Response:
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
@@ -88,6 +88,9 @@ def create_application() -> FastAPI:
         process_time = time.perf_counter() - start_time
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time"] = f"{process_time:.4f}s"
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
 
         rl_headers: dict[str, str] | None = getattr(request.state, "rate_limit_headers", None)
         if rl_headers:

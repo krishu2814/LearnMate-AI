@@ -5,6 +5,7 @@ import pytest
 from fastapi import Request
 from httpx import AsyncClient
 
+from app.core.config import settings
 from app.core.exceptions import unhandled_exception_handler
 
 
@@ -17,6 +18,8 @@ async def test_root_endpoint(client: AsyncClient):
     assert data["health"] == "/health/live"
     assert "X-Request-ID" in response.headers
     assert "X-Process-Time" in response.headers
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
 
 
 @pytest.mark.asyncio
@@ -26,7 +29,7 @@ async def test_liveness_endpoint(client: AsyncClient):
     data = response.json()
     assert data["status"] == "ok"
     assert data["app"] == "LearnMate AI"
-    assert data["environment"] == "development"
+    assert data["environment"] == settings.ENVIRONMENT
 
 
 @pytest.mark.asyncio

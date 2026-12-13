@@ -1,0 +1,31 @@
+# Version control & CI
+.git/
+.github/
+.gitignore
+.DS_Store
+
+# Python caches, environments & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local secrets, data & logs
+.env
+.env.*
+!.env.example
+mysql_data/
+logs/
+*.log
+*.db
+*.sqlite3
+
+# Tests (not needed in runtime container)
+tests/
