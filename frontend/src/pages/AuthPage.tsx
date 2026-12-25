@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Sparkles } from 'lucide-react';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
 import type { SkillLevel } from '../types/api';
@@ -66,11 +67,14 @@ export function AuthPage() {
   return (
     <div className="auth-page">
       <section className="auth-card" aria-labelledby="auth-heading">
-        <div className="brand" style={{ paddingInline: 0 }}>
-          <span className="brand-mark">
-            <Sparkles size={17} />
-          </span>
-          <span>LearnMate AI</span>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+          <div className="brand" style={{ padding: 0 }}>
+            <span className="brand-mark">
+              <Sparkles size={17} />
+            </span>
+            <span>LearnMate AI</span>
+          </div>
+          <ThemeToggle />
         </div>
 
         <h1 id="auth-heading" className="page-title" style={{ marginBottom: '0.25rem' }}>

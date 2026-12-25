@@ -12,7 +12,7 @@ function renderInline(text: string): ReactNode[] {
         <code
           key={idx}
           style={{
-            background: '#f1f5f9',
+            background: 'var(--code-inline-bg)',
             padding: '0.1rem 0.35rem',
             borderRadius: '4px',
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',

@@ -21,6 +21,7 @@ import {
   Timer,
   X,
 } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import type { NotificationItem } from '../types/api';
@@ -198,6 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="topbar-right">
+            <ThemeToggle />
             <div className="notif-wrapper" ref={notifWrapperRef}>
               <button
                 type="button"
