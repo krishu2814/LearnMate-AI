@@ -46,6 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     : BASE_NAV_ITEMS;
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -85,6 +86,34 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [notifOpen]);
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
+
+  const isMobileViewport = () =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 960px)').matches;
+
+  const handleToggleSidebar = () => {
+    if (isMobileViewport()) {
+      setSidebarOpen((v) => !v);
+    } else {
+      setSidebarCollapsed((v) => !v);
+    }
+  };
+
+  const handleCloseSidebar = () => {
+    if (isMobileViewport()) {
+      setSidebarOpen(false);
+    } else {
+      setSidebarCollapsed(true);
+    }
+  };
+
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
@@ -103,7 +132,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setSidebarOpen(false)}
+      />
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <div className="brand" style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
@@ -114,9 +148,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <button
             type="button"
-            className="btn btn-sm mobile-menu-btn"
-            onClick={() => setSidebarOpen(false)}
+            className="btn btn-sm sidebar-toggle-btn"
+            onClick={handleCloseSidebar}
             aria-label="Close navigation menu"
+            title="Close navigation menu"
           >
             <X size={16} />
           </button>
@@ -166,10 +201,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="topbar-left">
             <button
               type="button"
-              className="btn btn-sm mobile-menu-btn"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={sidebarOpen}
+              className="btn btn-sm sidebar-toggle-btn"
+              onClick={handleToggleSidebar}
+              aria-label="Toggle navigation menu"
+              aria-expanded={isMobileViewport() ? sidebarOpen : !sidebarCollapsed}
+              title="Toggle navigation menu"
             >
               <Menu size={18} />
             </button>

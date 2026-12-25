@@ -56,10 +56,15 @@ export function DiscussionsPage() {
   const handleReply = async (e: FormEvent) => {
     e.preventDefault();
     if (!selected || !replyBody.trim()) return;
-    await api.discussions.addReply(selected.id, { body: replyBody.trim() });
-    setReplyBody('');
-    setSelected(await api.discussions.get(selected.id));
-    await refreshUserStats();
+    setError(null);
+    try {
+      await api.discussions.addReply(selected.id, { body: replyBody.trim() });
+      setReplyBody('');
+      setSelected(await api.discussions.get(selected.id));
+      await refreshUserStats();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not post reply');
+    }
   };
 
   return (

@@ -25,7 +25,12 @@ export function FocusPage() {
       const [act, stats] = await Promise.all([api.focus.active(), api.focus.analytics()]);
       setActive(act);
       setAnalytics(stats);
-      if (act) setRemainingSeconds(act.target_duration_minutes * 60);
+      if (act) {
+        const elapsed = act.started_at
+          ? Math.max(0, Math.floor((Date.now() - Date.parse(act.started_at)) / 1000))
+          : 0;
+        setRemainingSeconds(Math.max(0, act.target_duration_minutes * 60 - elapsed));
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load focus sessions');
     }
@@ -64,24 +69,34 @@ export function FocusPage() {
   const handleLogDistraction = async (e: FormEvent) => {
     e.preventDefault();
     if (!active || !distractionText.trim()) return;
-    await api.focus.logDistraction(active.id, distractionText.trim());
-    setDistractionText('');
-    setActive(await api.focus.get(active.id));
+    setError(null);
+    try {
+      await api.focus.logDistraction(active.id, distractionText.trim());
+      setDistractionText('');
+      setActive(await api.focus.get(active.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not log distraction');
+    }
   };
 
   const handleComplete = async (e: FormEvent) => {
     e.preventDefault();
     if (!active) return;
-    const done = await api.focus.complete(active.id, {
-      focus_rating: rating,
-      actual_duration_minutes: active.target_duration_minutes,
-      user_notes: notes.trim() || undefined,
-    });
-    setCompletedSession(done);
-    setActive(null);
-    setNotes('');
-    setAnalytics(await api.focus.analytics());
-    await refreshUserStats();
+    setError(null);
+    try {
+      const done = await api.focus.complete(active.id, {
+        focus_rating: rating,
+        actual_duration_minutes: active.target_duration_minutes,
+        user_notes: notes.trim() || undefined,
+      });
+      setCompletedSession(done);
+      setActive(null);
+      setNotes('');
+      setAnalytics(await api.focus.analytics());
+      await refreshUserStats();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not complete focus session');
+    }
   };
 
   const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');

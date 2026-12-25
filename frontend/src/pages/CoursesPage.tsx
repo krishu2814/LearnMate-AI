@@ -97,10 +97,14 @@ export function CoursesPage() {
   const handleCompleteLesson = async () => {
     if (!selectedLesson) return;
     setError(null);
-    await api.progress.updateLesson(selectedLesson.id, 'completed', 300);
-    await api.gamification.sync();
-    await refreshUserStats();
-    setStatusMsg(`Marked "${selectedLesson.title}" completed and synced XP!`);
+    try {
+      await api.progress.updateLesson(selectedLesson.id, 'completed', 300);
+      await api.gamification.sync();
+      await refreshUserStats();
+      setStatusMsg(`Marked "${selectedLesson.title}" completed and synced XP!`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not update lesson progress');
+    }
   };
 
   const handleExplainLesson = async () => {
@@ -185,14 +189,18 @@ export function CoursesPage() {
       return;
     }
     setError(null);
-    const result = await api.quizzes.submitAttempt(activeQuiz.id, {
-      answers,
-      time_seconds: 90,
-      is_exam_mode: false,
-    });
-    setQuizResult(result);
-    await api.gamification.sync();
-    await refreshUserStats();
+    try {
+      const result = await api.quizzes.submitAttempt(activeQuiz.id, {
+        answers,
+        time_seconds: 90,
+        is_exam_mode: false,
+      });
+      setQuizResult(result);
+      await api.gamification.sync();
+      await refreshUserStats();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not submit quiz attempt');
+    }
   };
 
   return (

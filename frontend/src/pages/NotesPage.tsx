@@ -49,15 +49,20 @@ export function NotesPage() {
 
   const handleCreateManual = async (e: FormEvent) => {
     e.preventDefault();
-    const note = await api.notes.create({
-      title: manualTitle.trim(),
-      content: manualContent.trim(),
-    });
-    setCreateOpen(false);
-    setManualTitle('');
-    setManualContent('');
-    setSelected(note);
-    await loadNotes(search);
+    setError(null);
+    try {
+      const note = await api.notes.create({
+        title: manualTitle.trim(),
+        content: manualContent.trim(),
+      });
+      setCreateOpen(false);
+      setManualTitle('');
+      setManualContent('');
+      setSelected(note);
+      await loadNotes(search);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save study note');
+    }
   };
 
   const handleExport = async (noteId: string) => {

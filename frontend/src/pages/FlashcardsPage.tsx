@@ -125,30 +125,43 @@ export function FlashcardsPage() {
       setCardIndex(cardIndex + 1);
       setFlipped(false);
     } else {
-      const summary = await api.flashcards.studyDeck(activeDeck.id, nextReviews);
-      setStudySummary(
-        `Reviewed ${summary.total_reviewed} cards · ${summary.promoted_count} promoted · +${summary.xp_awarded} XP!`,
-      );
-      await refreshUserStats();
-      await loadData();
+      try {
+        const summary = await api.flashcards.studyDeck(activeDeck.id, nextReviews);
+        setStudySummary(
+          `Reviewed ${summary.total_reviewed} cards · ${summary.promoted_count} promoted · +${summary.xp_awarded} XP!`,
+        );
+        await refreshUserStats();
+        await loadData();
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : 'Could not submit study session');
+      }
     }
   };
 
   const handleDeleteDeck = async (deckId: string) => {
-    await api.flashcards.deleteDeck(deckId);
-    if (activeDeck?.id === deckId) setActiveDeck(null);
-    await loadData();
+    try {
+      await api.flashcards.deleteDeck(deckId);
+      if (activeDeck?.id === deckId) setActiveDeck(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not delete deck');
+    }
   };
 
   const handleSrsSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const item = srsQueue?.items[0];
     if (!item || !srsAnswer.trim()) return;
-    const res = await api.srs.submitReview(item.id, srsAnswer.trim());
-    setSrsResult(res);
-    setSrsAnswer('');
-    await refreshUserStats();
-    setSrsQueue(await api.srs.queue());
+    setError(null);
+    try {
+      const res = await api.srs.submitReview(item.id, srsAnswer.trim());
+      setSrsResult(res);
+      setSrsAnswer('');
+      await refreshUserStats();
+      setSrsQueue(await api.srs.queue());
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not submit review');
+    }
   };
 
   const currentCard = activeDeck?.cards[cardIndex];

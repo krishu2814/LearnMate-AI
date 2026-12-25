@@ -13,6 +13,7 @@
   --indigo-100: #e0e7ff;
   --indigo-600: #4f46e5;
   --indigo-700: #4338ca;
+  --indigo-hover: #4338ca;
   --emerald-50: #ecfdf5;
   --emerald-600: #059669;
   --amber-50: #fffbeb;
@@ -44,6 +45,7 @@
     --indigo-100: #312e81;
     --indigo-600: #6366f1;
     --indigo-700: #a5b4fc;
+    --indigo-hover: #4f46e5;
     --emerald-50: #064e3b;
     --emerald-600: #34d399;
     --amber-50: #451a03;
@@ -73,6 +75,7 @@
     --indigo-100: light-dark(#e0e7ff, #312e81);
     --indigo-600: light-dark(#4f46e5, #6366f1);
     --indigo-700: light-dark(#4338ca, #a5b4fc);
+    --indigo-hover: light-dark(#4338ca, #4f46e5);
     --emerald-50: light-dark(#ecfdf5, #064e3b);
     --emerald-600: light-dark(#059669, #34d399);
     --amber-50: light-dark(#fffbeb, #451a03);
@@ -212,6 +215,11 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
+  transition: grid-template-columns 0.2s ease;
+}
+
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 0 minmax(0, 1fr);
 }
 
 .sidebar {
@@ -225,6 +233,19 @@ dialog::backdrop {
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  overflow-x: hidden;
+  transition: opacity 0.15s ease;
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  padding: 0;
+  border-inline-end: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-backdrop {
+  display: none;
 }
 
 .brand {
@@ -311,8 +332,9 @@ dialog::backdrop {
   flex-wrap: wrap;
 }
 
-.mobile-menu-btn {
-  display: none;
+.sidebar-toggle-btn {
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .page-content {
@@ -437,7 +459,7 @@ dialog::backdrop {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--indigo-700);
+  background: var(--indigo-hover);
 }
 
 .btn-danger {
@@ -599,27 +621,38 @@ dialog::backdrop {
 
 /* Mobile Responsive Breakpoint */
 @media (max-width: 960px) {
-  .app-shell {
+  .app-shell,
+  .app-shell.sidebar-collapsed {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
+  .sidebar,
+  .app-shell.sidebar-collapsed .sidebar {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
     width: 260px;
+    padding: 1.25rem 0.875rem;
+    border-inline-end: 1px solid var(--border-subtle);
     z-index: 50;
     transform: translateX(-105%);
+    opacity: 1;
+    pointer-events: auto;
     transition: transform 0.2s ease;
     box-shadow: var(--shadow-md);
   }
 
-  .sidebar.open {
+  .sidebar.open,
+  .app-shell.sidebar-collapsed .sidebar.open {
     transform: translateX(0);
   }
 
-  .mobile-menu-btn {
-    display: inline-flex;
+  .sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 45;
   }
 
   .dashboard-grid,
