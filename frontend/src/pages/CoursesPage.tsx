@@ -269,7 +269,7 @@ export function CoursesPage() {
                   }}
                 >
                   <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <strong>Explain this lesson with Gemini AI</strong>
+                    <strong>AI Lesson Tutor — Get a tailored explanation</strong>
                     <div className="row">
                       <select
                         aria-label="Explanation style"
@@ -356,8 +356,8 @@ export function CoursesPage() {
             ) : (
               <section className="card">
                 <p className="hint">
-                  No published courses found yet. Seed the DB (`python scripts/seed_db.py`) or create a
-                  course in Admin Studio.
+                  No matching courses found in this view. Try clearing your filter or create a
+                  custom study roadmap using the AI Roadmaps tab.
                 </p>
               </section>
             )}

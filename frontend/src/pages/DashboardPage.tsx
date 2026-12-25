@@ -133,7 +133,7 @@ export function DashboardPage() {
         <div>
           <h1 className="page-title">Learning Dashboard</h1>
           <p className="page-subtitle">
-            Track your curriculum progress, spaced repetition, deep work, and AI mentorship.
+            Pick up right where you left off with structured lessons, smart review, and one-on-one AI mentorship.
           </p>
         </div>
         <div className="row">
@@ -193,7 +193,7 @@ export function DashboardPage() {
               <div>
                 <div className="kicker">Memory & Retention</div>
                 <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.1rem' }}>
-                  Active Recall Flashcards & SM-2 Queue
+                  Active Recall & Smart Review
                 </h2>
               </div>
               <span className="pill pill-indigo tabular">
@@ -224,8 +224,8 @@ export function DashboardPage() {
 
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="hint">
-                {decks.length} deck{decks.length === 1 ? '' : 's'} · {srsQueue?.due_count ?? 0} SRS quiz
-                items due
+                {decks.length} deck{decks.length === 1 ? '' : 's'} · {srsQueue?.due_count ?? 0}{' '}
+                concepts scheduled for review
               </span>
               <Link to="/flashcards" className="btn btn-sm">
                 <Layers size={15} /> Study Now

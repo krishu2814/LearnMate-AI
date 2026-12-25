@@ -91,9 +91,9 @@ export function FocusPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Deep Work & Pomodoro Timer</h1>
+          <h1 className="page-title">Deep Work & Focus Timer</h1>
           <p className="page-subtitle">
-            Structured study blocks with distraction logging and post-session Gemini cognitive debriefs.
+            Build distraction-free study habits with Pomodoro intervals and post-session AI learning insights.
           </p>
         </div>
       </div>

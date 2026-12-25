@@ -14,8 +14,12 @@ export function TutorPage() {
     {
       role: 'assistant',
       content:
-        "Hello! I'm your Socratic AI Engineering Mentor. Ask about any concept, architecture pattern, or bug—I'll guide your intuition step by step.",
-      suggestedTopics: ['Asyncio Event Loop', 'SQLAlchemy AsyncSession', 'Redis Rate Limiting'],
+        "Hello! I'm your Socratic AI Tutor. Ask about any concept, code snippet, or engineering problem—I'll help you build real intuition step by step.",
+      suggestedTopics: [
+        'Asynchronous Programming',
+        'System Design & Scaling',
+        'Data Structures & Algorithms',
+      ],
     },
   ]);
   const [input, setInput] = useState('');

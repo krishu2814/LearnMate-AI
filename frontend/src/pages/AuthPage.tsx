@@ -36,7 +36,7 @@ export function AuthPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Unable to reach the backend API. Make sure FastAPI is running on port 8000.');
+        setError("We couldn't connect to LearnMate right now. Please try again in a moment.");
       }
     } finally {
       setSubmitting(false);
@@ -74,12 +74,12 @@ export function AuthPage() {
         </div>
 
         <h1 id="auth-heading" className="page-title" style={{ marginBottom: '0.25rem' }}>
-          {mode === 'login' ? 'Sign in to your workspace' : 'Create your learner account'}
+          {mode === 'login' ? 'Welcome back to LearnMate AI' : 'Start your personalized learning path'}
         </h1>
         <p className="page-subtitle" style={{ marginBottom: '1.25rem' }}>
           {mode === 'login'
-            ? 'Access AI roadmaps, Socratic tutoring, flashcards, and mock interviews.'
-            : 'Start tracking streaks, spaced repetition, and AI-guided mastery.'}
+            ? 'Master software engineering and computer science with guided lessons, Socratic mentoring, and adaptive practice.'
+            : 'Build lasting mastery with tailored study roadmaps, active recall flashcards, and AI mock interviews.'}
         </p>
 
         {error && (
@@ -201,7 +201,7 @@ export function AuthPage() {
             onClick={() => void handleDemoAccount()}
           >
             <Sparkles size={15} />
-            <span>Instant Demo Student Login</span>
+            <span>Try Demo Student Account</span>
           </button>
 
           <button

@@ -68,7 +68,7 @@ export function DiscussionsPage() {
         <div>
           <h1 className="page-title">Community Q&A Forum</h1>
           <p className="page-subtitle">
-            Ask engineering questions with instant Gemini AI TA answers, peer replies, and accepted-solution XP.
+            Ask technical questions, share peer solutions, and get immediate guidance from our AI Teaching Assistant.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setAskOpen(true)}>
@@ -127,7 +127,7 @@ export function DiscussionsPage() {
                   >
                     <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                       <span className="kicker">
-                        {r.is_ai_generated ? 'Gemini AI Teaching Assistant' : r.author_name || 'Peer'}
+                        {r.is_ai_generated ? 'AI Teaching Assistant' : r.author_name || 'Peer'}
                       </span>
                       <div className="row">
                         {r.is_accepted && (
@@ -292,7 +292,7 @@ export function DiscussionsPage() {
               onChange={(e) => setAiFirst(e.target.checked)}
               style={{ width: 'auto', minHeight: 'auto' }}
             />
-            <span>Request instant Gemini AI Teaching Assistant answer</span>
+            <span>Request instant AI Teaching Assistant answer</span>
           </label>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn" onClick={() => setAskOpen(false)}>

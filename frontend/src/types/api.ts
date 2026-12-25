@@ -28,6 +28,7 @@ export interface User {
   daily_study_minutes: number;
   timezone: string;
   is_active: boolean;
+  is_superuser: boolean;
   created_at: string;
 }
 

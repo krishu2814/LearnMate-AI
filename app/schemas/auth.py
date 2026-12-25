@@ -40,4 +40,5 @@ class UserResponse(BaseModel):
     daily_study_minutes: int
     timezone: str
     is_active: bool
+    is_superuser: bool = False
     created_at: datetime

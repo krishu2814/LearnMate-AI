@@ -78,9 +78,9 @@ export function CodePage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">AI Code Playground & Evaluator</h1>
+          <h1 className="page-title">Interactive Code Playground</h1>
           <p className="page-subtitle">
-            Submit code for architectural scoring, Big-O complexity analysis, and refactored fixes.
+            Practice real coding challenges and get mentor-style feedback on readability, architecture, and time complexity.
           </p>
         </div>
       </div>

@@ -25,22 +25,24 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import type { NotificationItem } from '../types/api';
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/courses', label: 'Courses & Roadmaps', icon: BookOpen },
   { to: '/tutor', label: 'AI Tutor', icon: Bot },
-  { to: '/flashcards', label: 'Flashcards & SRS', icon: Layers },
+  { to: '/flashcards', label: 'Flashcards & Review', icon: Layers },
   { to: '/code', label: 'Code Playground', icon: Code2 },
   { to: '/interviews', label: 'Mock Interviews', icon: Mic },
   { to: '/focus', label: 'Focus Timer', icon: Timer },
   { to: '/notes', label: 'Study Notes', icon: FileText },
   { to: '/discussions', label: 'Community Q&A', icon: MessageSquare },
-  { to: '/portfolio', label: 'Resume Showcase', icon: Briefcase },
-  { to: '/admin', label: 'Admin Studio', icon: ShieldCheck },
+  { to: '/portfolio', label: 'Career Portfolio', icon: Briefcase },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, gamification, logout } = useAuth();
+  const navItems = user?.is_superuser
+    ? [...BASE_NAV_ITEMS, { to: '/admin', label: 'Instructor Studio', icon: ShieldCheck }]
+    : BASE_NAV_ITEMS;
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -120,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="nav-list">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -218,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <strong style={{ fontSize: '0.92rem' }}>Notifications ({unreadCount})</strong>
                     <div className="row" style={{ gap: '0.35rem' }}>
                       <button type="button" className="btn btn-sm" onClick={() => void handleCheckReminders()}>
-                        Scan
+                        Check Reminders
                       </button>
                       <button type="button" className="btn btn-sm" onClick={() => void handleMarkAllRead()}>
                         Mark all read
@@ -228,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <div className="stack" style={{ maxHeight: '280px', overflowY: 'auto', gap: '0.5rem' }}>
                     {notifications.length === 0 ? (
                       <p className="hint" style={{ margin: '0.5rem 0' }}>
-                        No alerts yet. Click Scan to check due SRS items or streak reminders.
+                        You're all caught up! Click Check Reminders to scan for due flashcards or study streaks.
                       </p>
                     ) : (
                       notifications.map((n) => (

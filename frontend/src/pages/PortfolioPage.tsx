@@ -66,9 +66,9 @@ export function PortfolioPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">AI Resume & STAR Showcase</h1>
+          <h1 className="page-title">Career Portfolio & Resume Builder</h1>
           <p className="page-subtitle">
-            Turn verified lessons, code reviews, interviews, and deep work into ATS-optimized resume bullets.
+            Transform your verified lessons, code reviews, and mock interviews into ATS-ready resume bullets and STAR stories.
           </p>
         </div>
       </div>

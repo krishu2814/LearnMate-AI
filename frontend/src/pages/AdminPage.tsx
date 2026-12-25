@@ -48,17 +48,17 @@ export function AdminPage() {
       setTitle('');
       setDescription('');
       setSubjectTag('');
-      setStatusMsg('Course created and Redis catalog cache invalidated.');
+      setStatusMsg('Course published to the learning catalog.');
       await loadAdmin();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not create course');
+      setError(err instanceof ApiError ? err.message : 'Could not create course.');
     }
   };
 
   const handleRunMaintenance = async () => {
     const res = await api.admin.runMaintenance();
     setStatusMsg(
-      `Maintenance complete: ${res.srs_reminders_sent} SRS reminders, ${res.streak_alerts_sent} streak alerts, ${res.expired_tokens_pruned} tokens pruned.`,
+      `Reminder scan complete: ${res.srs_reminders_sent} study reminders and ${res.streak_alerts_sent} streak alerts queued.`,
     );
   };
 
@@ -68,13 +68,11 @@ export function AdminPage() {
         <div className="row" style={{ marginBottom: '0.5rem' }}>
           <ShieldCheck size={20} color="var(--amber-600)" />
           <h1 className="page-title" style={{ fontSize: '1.25rem' }}>
-            Superuser Privileges Required
+            Restricted Access
           </h1>
         </div>
         <p className="page-subtitle">
-          Admin Studio (`/api/v1/admin/*`) is restricted to accounts with `is_superuser=True`. Sign in
-          with a superuser account to author courses, manage quizzes/badges, or trigger platform
-          maintenance workers.
+          This area is reserved for authorized curriculum instructors.
         </p>
       </section>
     );
@@ -84,13 +82,13 @@ export function AdminPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Admin & Content Authoring Studio</h1>
+          <h1 className="page-title">Instructor Studio</h1>
           <p className="page-subtitle">
-            Manage curriculum catalog, platform metrics, and background maintenance workers.
+            Publish structured courses, review platform engagement, and manage learner reminders.
           </p>
         </div>
         <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleRunMaintenance()}>
-          <Play size={14} /> Run Maintenance Workers
+          <Play size={14} /> Run Reminder Digest
         </button>
       </div>
 

@@ -75,9 +75,9 @@ export function NotesPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">AI Study Notes & Cheat Sheets</h1>
+          <h1 className="page-title">Study Notes & Cheat Sheets</h1>
           <p className="page-subtitle">
-            Synthesize revision guides and Markdown cheat sheets, pin favorites, and export anytime.
+            Turn any topic into structured study guides and quick-reference cheat sheets you can pin or download.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
@@ -151,7 +151,7 @@ export function NotesPage() {
               </form>
 
               {notes.length === 0 ? (
-                <p className="hint">No study notes yet. Synthesize one using Gemini AI on the right.</p>
+                <p className="hint">No study notes yet. Create your first revision guide using the AI Synthesizer on the right.</p>
               ) : (
                 notes.map((n) => (
                   <div

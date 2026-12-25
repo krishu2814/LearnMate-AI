@@ -42,7 +42,10 @@ function AppRoutes() {
         <Route path="/notes" element={<NotesPage />} />
         <Route path="/discussions" element={<DiscussionsPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin"
+          element={user.is_superuser ? <AdminPage /> : <Navigate to="/" replace />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

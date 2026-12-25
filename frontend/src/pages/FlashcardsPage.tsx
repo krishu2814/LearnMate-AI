@@ -157,9 +157,9 @@ export function FlashcardsPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Active Recall Flashcards & SM-2 SRS</h1>
+          <h1 className="page-title">Active Recall Flashcards & Smart Review</h1>
           <p className="page-subtitle">
-            Leitner 5-box mastery studio paired with SuperMemo SM-2 spaced repetition review.
+            Build long-term memory with 5-stage mastery decks and personalized daily review sessions.
           </p>
         </div>
         <div className="row">
@@ -175,7 +175,7 @@ export function FlashcardsPage() {
             className={`btn btn-sm ${tab === 'srs' ? 'btn-primary' : ''}`}
             onClick={() => setTab('srs')}
           >
-            SRS Review Queue ({srsQueue?.due_count ?? 0})
+            Smart Review Queue ({srsQueue?.due_count ?? 0})
           </button>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> New Manual Deck
@@ -354,7 +354,7 @@ export function FlashcardsPage() {
       {tab === 'srs' && (
         <div className="grid-2">
           <section className="card">
-            <h2 style={{ margin: '0 0 0.75rem' }}>Due SM-2 Review Queue</h2>
+            <h2 style={{ margin: '0 0 0.75rem' }}>Due Concept Review</h2>
             {srsResult && (
               <div
                 className={`alert ${srsResult.is_correct ? 'alert-success' : 'alert-error'}`}
@@ -399,12 +399,12 @@ export function FlashcardsPage() {
                 </button>
               </form>
             ) : (
-              <p className="hint">All caught up! No SRS questions currently due for review.</p>
+              <p className="hint">All caught up! No concepts are currently due for spaced review.</p>
             )}
           </section>
 
           <section className="card">
-            <h2 style={{ margin: '0 0 0.75rem' }}>Weak Topics Analysis</h2>
+            <h2 style={{ margin: '0 0 0.75rem' }}>Topics to Reinforce</h2>
             {srsQueue?.weak_topics.length ? (
               <div className="stack">
                 {srsQueue.weak_topics.map((wt) => (
@@ -415,7 +415,7 @@ export function FlashcardsPage() {
                 ))}
               </div>
             ) : (
-              <p className="hint">Missed quiz questions will automatically enter your SM-2 queue.</p>
+              <p className="hint">Missed quiz questions are automatically queued here for targeted practice.</p>
             )}
           </section>
         </div>
