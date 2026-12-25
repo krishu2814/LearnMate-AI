@@ -140,17 +140,24 @@ export function DiscussionsPage() {
                             <CheckCircle size={12} /> Accepted
                           </span>
                         )}
-                        {user?.id === selected.user_id && !r.is_accepted && (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() =>
-                              void api.discussions.acceptReply(selected.id, r.id).then(setSelected)
-                            }
-                          >
-                            Accept
-                          </button>
-                        )}
+                        {user?.id === selected.user_id &&
+                          !r.is_accepted &&
+                          selected.status !== 'closed' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() =>
+                                void api.discussions
+                                  .acceptReply(selected.id, r.id)
+                                  .then(setSelected)
+                                  .catch((err) =>
+                                    setError(err instanceof ApiError ? err.message : 'Failed to accept reply'),
+                                  )
+                              }
+                            >
+                              Accept
+                            </button>
+                          )}
                         <button
                           type="button"
                           className="btn btn-sm"
@@ -227,7 +234,14 @@ export function DiscussionsPage() {
                       padding: '0.85rem',
                       textAlign: 'left',
                     }}
-                    onClick={() => void api.discussions.get(t.id).then(setSelected)}
+                    onClick={() =>
+                      void api.discussions
+                        .get(t.id)
+                        .then(setSelected)
+                        .catch((err) =>
+                          setError(err instanceof ApiError ? err.message : 'Failed to open thread'),
+                        )
+                    }
                   >
                     <div>
                       <div>{t.title}</div>

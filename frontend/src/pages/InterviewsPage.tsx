@@ -149,9 +149,29 @@ export function InterviewsPage() {
                       placeholder="Explain trade-offs, architecture, and implementation details..."
                     />
                   </div>
-                  <button type="submit" className="btn btn-primary" disabled={loading}>
-                    <Send size={15} /> {loading ? 'Evaluating...' : 'Submit Answer'}
-                  </button>
+                  <div className="row" style={{ justifyContent: 'space-between' }}>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      disabled={loading}
+                      onClick={() =>
+                        void api.interviews
+                          .abandon(active.id)
+                          .then((res) => {
+                            setActive(res);
+                            return loadList();
+                          })
+                          .catch((err) =>
+                            setError(err instanceof ApiError ? err.message : 'Could not abandon interview'),
+                          )
+                      }
+                    >
+                      Abandon Session
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={loading}>
+                      <Send size={15} /> {loading ? 'Evaluating...' : 'Submit Answer'}
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
@@ -231,7 +251,14 @@ export function InterviewsPage() {
                   type="button"
                   className={`btn ${active?.id === s.id ? 'btn-primary' : ''}`}
                   style={{ justifyContent: 'space-between', width: '100%' }}
-                  onClick={() => void api.interviews.get(s.id).then(setActive)}
+                  onClick={() =>
+                    void api.interviews
+                      .get(s.id)
+                      .then(setActive)
+                      .catch((err) =>
+                        setError(err instanceof ApiError ? err.message : 'Failed to load interview'),
+                      )
+                  }
                 >
                   <span>{s.topic}</span>
                   <span>

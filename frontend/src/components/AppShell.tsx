@@ -122,13 +122,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const handleCheckReminders = async () => {
-    await api.notifications.checkReminders();
-    await loadNotifications();
+    try {
+      await api.notifications.checkReminders();
+      await loadNotifications();
+    } catch {
+      // Non-fatal
+    }
   };
 
   const handleMarkAllRead = async () => {
-    await api.notifications.markAllRead();
-    await loadNotifications();
+    try {
+      await api.notifications.markAllRead();
+      await loadNotifications();
+    } catch {
+      // Non-fatal
+    }
   };
 
   return (

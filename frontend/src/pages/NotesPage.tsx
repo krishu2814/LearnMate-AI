@@ -172,8 +172,15 @@ export function NotesPage() {
                     <button
                       type="button"
                       className="btn"
-                      style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left' }}
-                      onClick={() => void api.notes.get(n.id).then(setSelected)}
+                      style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', flex: 1, justifyContent: 'flex-start' }}
+                      onClick={() =>
+                        void api.notes
+                          .get(n.id)
+                          .then(setSelected)
+                          .catch((err) =>
+                            setError(err instanceof ApiError ? err.message : 'Failed to load note'),
+                          )
+                      }
                     >
                       {n.is_pinned && <Pin size={14} color="var(--indigo-600)" />}
                       <span>{n.title}</span>
@@ -183,7 +190,12 @@ export function NotesPage() {
                       className="btn btn-danger btn-sm"
                       aria-label={`Delete note ${n.title}`}
                       onClick={() =>
-                        void api.notes.delete(n.id).then(() => loadNotes(search))
+                        void api.notes
+                          .delete(n.id)
+                          .then(() => loadNotes(search))
+                          .catch((err) =>
+                            setError(err instanceof ApiError ? err.message : 'Failed to delete note'),
+                          )
                       }
                     >
                       <Trash2 size={14} />

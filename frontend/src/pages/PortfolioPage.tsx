@@ -185,8 +185,15 @@ export function PortfolioPage() {
                     <button
                       type="button"
                       className="btn"
-                      style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left' }}
-                      onClick={() => void api.portfolio.get(item.id).then(setSelected)}
+                      style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', flex: 1, justifyContent: 'flex-start' }}
+                      onClick={() =>
+                        void api.portfolio
+                          .get(item.id)
+                          .then(setSelected)
+                          .catch((err) =>
+                            setError(err instanceof ApiError ? err.message : 'Failed to load showcase'),
+                          )
+                      }
                     >
                       <div>
                         <div>{item.title}</div>
@@ -197,7 +204,14 @@ export function PortfolioPage() {
                       type="button"
                       className="btn btn-danger btn-sm"
                       aria-label={`Delete showcase ${item.title}`}
-                      onClick={() => void api.portfolio.delete(item.id).then(loadAll)}
+                      onClick={() =>
+                        void api.portfolio
+                          .delete(item.id)
+                          .then(loadAll)
+                          .catch((err) =>
+                            setError(err instanceof ApiError ? err.message : 'Failed to delete showcase'),
+                          )
+                      }
                     >
                       <Trash2 size={14} />
                     </button>
