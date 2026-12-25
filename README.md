@@ -1,9 +1,10 @@
 # LearnMate AI
 
-LearnMate AI is a production-grade, AI-powered personalized learning platform backend built with FastAPI, SQLAlchemy 2.0, MySQL 8, Redis, Google Gemini, and modern asynchronous Python.
+LearnMate AI is a production-grade, full-stack AI-powered personalized learning platform built with **FastAPI**, **SQLAlchemy 2.0**, **MySQL 8**, **Redis**, **Google Gemini**, **React 19**, **TypeScript**, and **Vite**.
 
 ## Core Features
 
+- **Interactive Web Workspace (`frontend/`):** Full React + TypeScript single-page application featuring adaptive Light/Dark mode, instant demo onboarding, course & lesson reader, Socratic AI chat, Leitner flip-card studio, code playground, mock interviews, live Pomodoro timer, study notes, Q&A forum, and ATS resume exporter.
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
 - **Background Workers, Maintenance Scheduler & Notification Inbox:** Periodic asyncio scheduler and on-demand worker tasks (`app/workers/`) that prune expired/stale refresh tokens, dispatch deduplicated SRS spaced-repetition review reminders and streak-at-risk alerts, and manage a persistent notification inbox (`/api/v1/notifications`).
 - **Admin & Instructor Content Authoring API:** Privileged superuser workflows for creating, publishing/unpublishing, and deleting courses, modules, lessons, catalog quizzes, and achievement badges with automatic Redis cache invalidation and platform-wide operational telemetry.
@@ -28,16 +29,23 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 
 ## Architecture & Technology Stack
 
-- **Framework:** FastAPI
+- **Frontend:** React 19, TypeScript, Vite 6, React Router, Lucide Icons, CSS `light-dark()` adaptive theming
+- **Backend Framework:** FastAPI (Python 3.11+ Asyncio)
 - **AI Engine:** Google Gemini (`google-genai` SDK with strict Pydantic JSON schema output and resilient mock fallback)
 - **Database ORM:** SQLAlchemy 2.0 (Asyncio)
-- **Database Engine:** MySQL 8 with connection pooling
-- **Migrations:** Alembic
-- **Caching & Rate Limiting:** Redis
-- **Validation:** Pydantic v2 & Pydantic Settings
-- **Testing:** Pytest & Pytest-Asyncio
+- **Database Engine:** MySQL 8 with connection pooling & Alembic migrations
+- **Caching & Rate Limiting:** Redis 7 (atomic Lua fixed-window rate limits & catalog/leaderboard caching)
+- **Validation & Security:** Pydantic v2, Argon2id password hashing, JWT + opaque refresh token rotation, OWASP HTTP headers
+- **Quality & Testing:** Pytest, Pytest-Asyncio, Ruff, Mypy, TypeScript (`tsc --noEmit`)
 
 ## API Overview
+
+### Authentication & Learner Profile (`/api/v1/auth`, `/api/v1/users`)
+- `POST /api/v1/auth/register` - Register a learner account with skill level and daily study goal.
+- `POST /api/v1/auth/login` - Authenticate and obtain short-lived JWT access token + opaque refresh token.
+- `POST /api/v1/auth/refresh` - Rotate refresh token with automated token-reuse attack detection.
+- `POST /api/v1/auth/logout` - Revoke active refresh token session.
+- `GET /api/v1/users/me` / `PATCH /api/v1/users/me` - Retrieve or update authenticated learner profile.
 
 ### Notifications & Background Reminders (`/api/v1/notifications`)
 - `GET /api/v1/notifications` - Retrieve paginated notification inbox (`unread_only`, `notification_type`) and unread count.
@@ -154,31 +162,53 @@ LearnMate AI is a production-grade, AI-powered personalized learning platform ba
 
 ### 1. Prerequisites
 - Python 3.11+
+- Node.js 20+ & npm (for the web frontend)
 - Docker & Docker Compose
 
 ### 2. Environment Configuration
-Copy `.env.example` to `.env`:
+Copy `.env.example` to `.env` (set `GEMINI_API_KEY` if using live Gemini responses; otherwise the built-in mock fallback works out of the box):
 ```bash
 cp .env.example .env
 ```
 
-### 3. Start Infrastructure
+### 3. Start Backend Services (MySQL, Redis & API)
+```bash
+docker compose up -d --build
+```
+Or run MySQL & Redis in Docker and start the FastAPI server locally:
 ```bash
 docker compose up -d mysql redis
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+alembic upgrade head
+python scripts/seed_db.py
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-
-### 4. Database Migrations & Seeding
+If using `docker compose up -d`, apply migrations and seed the catalog once:
 ```bash
 alembic upgrade head
 python scripts/seed_db.py
 ```
 
-### 5. Run API Server
+### 4. Start the Web Frontend
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+cd frontend
+npm install
+npm run dev
 ```
 
-### 6. Run Test Suite
+### 5. Local URLs
+- **Web App (Frontend):** `http://localhost:3000/` *(proxies `/api` requests to `http://127.0.0.1:8000`)*
+- **Swagger API Docs:** `http://localhost:8000/docs`
+- **Health Readiness:** `http://localhost:8000/health/ready`
+
+### 6. Run Tests & Static Checks
 ```bash
+# Backend checks & test suite
 pytest
+ruff check app tests && ruff format --check app tests
+mypy app tests
+
+# Frontend typecheck & production build
+cd frontend && npm run build
 ```
