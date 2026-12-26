@@ -1,8 +1,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_telemetry import AITelemetrySummary, get_ai_telemetry_summary
 from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.dependencies import get_current_user
@@ -127,3 +129,33 @@ async def tutor_chat(
     """
     service = AITutorService(db)
     return await service.tutor_chat(payload=payload)
+
+
+@router.post(
+    "/tutor/chat/stream",
+    status_code=status.HTTP_200_OK,
+    summary="Stream Socratic tutor tokens over Server-Sent Events (SSE)",
+)
+async def stream_tutor_chat(
+    payload: AITutorChatRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> StreamingResponse:
+    service = AITutorService(db)
+    return StreamingResponse(
+        service.stream_tutor_chat(payload=payload),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.get(
+    "/telemetry",
+    response_model=AITelemetrySummary,
+    status_code=status.HTTP_200_OK,
+    summary="Get live AI TTFT, token usage, semantic cache hit rate, and estimated cost metrics",
+)
+async def get_ai_telemetry(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> AITelemetrySummary:
+    return await get_ai_telemetry_summary()
