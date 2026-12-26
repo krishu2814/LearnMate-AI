@@ -19,6 +19,7 @@ from app.api.v1.progress import router as progress_router
 from app.api.v1.quizzes import router as quizzes_router
 from app.api.v1.srs import router as srs_router
 from app.api.v1.users import router as users_router
+from app.api.v1.voice_interview import router as voice_interview_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(auth_router)
@@ -40,3 +41,4 @@ api_v1_router.include_router(discussions_router)
 api_v1_router.include_router(portfolio_router)
 api_v1_router.include_router(admin_router)
 api_v1_router.include_router(notifications_router)
+api_v1_router.include_router(voice_interview_router)
