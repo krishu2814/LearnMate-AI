@@ -103,6 +103,7 @@ class VoiceSessionCoordinator:
         self.db_factory = db_factory
         self.state = VoiceTurnState.IDLE
         self._active_stream_task: asyncio.Task[None] | None = None
+        self._active_turn_meta: tuple[float, float, float] | None = None
         self._barge_in_count = 0
         self._turns: list[VoiceTurnLatency] = []
         self._loaded = False
@@ -137,9 +138,14 @@ class VoiceSessionCoordinator:
             transcript = str(event.get("text") or "").strip()
             if not transcript:
                 return
-            vad_eot_ms = float(event.get("vad_eot_ms") or 38.0)  # type: ignore[arg-type]
-            stt_final_ms = float(event.get("stt_final_ms") or 115.0)  # type: ignore[arg-type]
+            try:
+                vad_eot_ms = max(0.0, float(event.get("vad_eot_ms") or 38.0))  # type: ignore[arg-type]
+                stt_final_ms = max(0.0, float(event.get("stt_final_ms") or 115.0))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                vad_eot_ms = 38.0
+                stt_final_ms = 115.0
             await self._cancel_active_stream()
+            self._active_turn_meta = (time.perf_counter(), vad_eot_ms, stt_final_ms)
             self._active_stream_task = asyncio.create_task(
                 self._process_turn(
                     transcript=transcript, vad_eot_ms=vad_eot_ms, stt_final_ms=stt_final_ms
@@ -150,11 +156,26 @@ class VoiceSessionCoordinator:
             await self.emit({"type": "pong", "ts_ms": round(time.perf_counter() * 1000, 2)})
 
     async def trigger_barge_in(self, reason: str = "barge_in") -> None:
+        meta = self._active_turn_meta
         canceled = await self._cancel_active_stream()
+        self._active_turn_meta = None
         self._barge_in_count += 1
         self.state = VoiceTurnState.INTERRUPTED
-        if self._turns:
-            self._turns[-1].interrupted_by_barge_in = True
+        if canceled and meta is not None:
+            turn_start, vad_eot_ms, stt_final_ms = meta
+            elapsed_ms = max(0.0, (time.perf_counter() - turn_start) * 1000.0)
+            self._turns.append(
+                VoiceTurnLatency(
+                    turn_index=len(self._turns) + 1,
+                    vad_eot_ms=round(vad_eot_ms, 2),
+                    stt_final_ms=round(stt_final_ms, 2),
+                    llm_ttft_ms=round(stt_final_ms + elapsed_ms, 2),
+                    tts_first_byte_ms=round(stt_final_ms + elapsed_ms, 2),
+                    mouth_to_ear_ms=round(vad_eot_ms + stt_final_ms + elapsed_ms, 2),
+                    interrupted_by_barge_in=True,
+                    recorded_at=datetime.now(UTC),
+                )
+            )
         await _save_session_metrics(self.session_id, self._barge_in_count, self._turns)
         await self.emit(
             {
@@ -269,6 +290,7 @@ class VoiceSessionCoordinator:
                 recorded_at=datetime.now(UTC),
             )
             self._turns.append(metric)
+            self._active_turn_meta = None
             await _save_session_metrics(self.session_id, self._barge_in_count, self._turns)
 
             self.state = VoiceTurnState.IDLE
@@ -285,6 +307,7 @@ class VoiceSessionCoordinator:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001
+            self._active_turn_meta = None
             logger.error("voice_turn_processing_failed", session_id=self.session_id, error=str(exc))
             self.state = VoiceTurnState.IDLE
             await self.emit({"type": "error", "message": str(exc), "state": self.state.value})

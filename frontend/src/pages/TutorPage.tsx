@@ -213,6 +213,7 @@ export function TutorPage() {
             <button
               type="button"
               className="btn btn-sm"
+              disabled={loading}
               onClick={() =>
                 setMessages([
                   {
@@ -284,6 +285,7 @@ export function TutorPage() {
                         key={topic}
                         type="button"
                         className="btn btn-sm"
+                        disabled={loading}
                         onClick={() => void sendMessage(`Explain ${topic}`)}
                       >
                         {topic}

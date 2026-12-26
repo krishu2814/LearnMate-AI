@@ -119,6 +119,29 @@ async function refreshAccessToken(): Promise<TokenResponse | null> {
   return refreshPromise;
 }
 
+async function parseHttpError(
+  resp: Response,
+  fallbackCode: string,
+  fallbackMessage: string,
+): Promise<ApiError> {
+  let code = fallbackCode;
+  let message = `${fallbackMessage} (${resp.status})`;
+  let details: Record<string, unknown> | undefined;
+  try {
+    const body = await resp.json();
+    if (body?.error) {
+      code = body.error.code || code;
+      message = body.error.message || message;
+      details = body.error.details;
+    } else if (body?.detail) {
+      message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
+    }
+  } catch {
+    // Non-JSON error body
+  }
+  return new ApiError(resp.status, code, message, details);
+}
+
 async function request<T>(
   path: string,
   options: RequestInit & { skipAuth?: boolean; retry?: boolean } = {},
@@ -147,22 +170,7 @@ async function request<T>(
   }
 
   if (!resp.ok) {
-    let code = 'HTTP_ERROR';
-    let message = `Request failed (${resp.status})`;
-    let details: Record<string, unknown> | undefined;
-    try {
-      const body = await resp.json();
-      if (body?.error) {
-        code = body.error.code || code;
-        message = body.error.message || message;
-        details = body.error.details;
-      } else if (body?.detail) {
-        message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
-      }
-    } catch {
-      // Non-JSON error body
-    }
-    throw new ApiError(resp.status, code, message, details);
+    throw await parseHttpError(resp, 'HTTP_ERROR', 'Request failed');
   }
 
   if (resp.status === 204) {
@@ -317,8 +325,11 @@ export const api = {
           resp = await doFetch(tokens.access_token);
         }
       }
-      if (!resp.ok || !resp.body) {
-        throw new ApiError(resp.status, 'STREAM_ERROR', `Stream failed (${resp.status})`);
+      if (!resp.ok) {
+        throw await parseHttpError(resp, 'STREAM_ERROR', 'Stream failed');
+      }
+      if (!resp.body) {
+        throw new ApiError(resp.status, 'STREAM_ERROR', 'Empty stream response body');
       }
 
       const reader = resp.body.getReader();
@@ -373,17 +384,30 @@ export const api = {
         body: JSON.stringify(payload),
       }),
     uploadFile: async (file: File, title?: string) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      if (title) formData.append('title', title);
-      const tokens = getStoredTokens();
-      const resp = await fetch(`${API_BASE}/api/v1/rag/documents/upload`, {
-        method: 'POST',
-        headers: tokens?.access_token ? { Authorization: `Bearer ${tokens.access_token}` } : {},
-        body: formData,
-      });
+      const buildForm = () => {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (title) formData.append('title', title);
+        return formData;
+      };
+      const doUpload = (tok: string | undefined) =>
+        fetch(`${API_BASE}/api/v1/rag/documents/upload`, {
+          method: 'POST',
+          headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+          body: buildForm(),
+        });
+
+      let tokens = getStoredTokens();
+      let resp = await doUpload(tokens?.access_token);
+      if (resp.status === 401 && tokens?.refresh_token) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          tokens = refreshed;
+          resp = await doUpload(tokens.access_token);
+        }
+      }
       if (!resp.ok) {
-        throw new ApiError(resp.status, 'UPLOAD_ERROR', `Upload failed (${resp.status})`);
+        throw await parseHttpError(resp, 'UPLOAD_ERROR', 'Upload failed');
       }
       return (await resp.json()) as RAGDocumentSummary;
     },

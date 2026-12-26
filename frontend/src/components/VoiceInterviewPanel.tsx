@@ -51,10 +51,17 @@ export function VoiceInterviewPanel({ interview, onSessionUpdated }: VoiceInterv
   };
 
   useEffect(() => {
+    setConnected(false);
+    setVoiceState('idle');
+    setLiveOutput('');
+    setSpokenDraft('');
+    setBargeIns(0);
+    setError(null);
     void loadMetrics();
     return () => {
       stopAudioHardware();
       wsRef.current?.close();
+      wsRef.current = null;
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -123,6 +130,8 @@ export function VoiceInterviewPanel({ interview, onSessionUpdated }: VoiceInterv
 
       ws.onopen = () => setConnected(true);
       ws.onclose = () => {
+        stopAudioHardware();
+        cancelSpeech();
         setConnected(false);
         setVoiceState('idle');
       };

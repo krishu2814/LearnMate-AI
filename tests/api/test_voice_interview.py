@@ -127,6 +127,21 @@ async def test_voice_coordinator_streaming_and_barge_in_cancellation():
     assert len(interrupted) == 1
     assert interrupted[0]["barge_in_count"] == 1
     assert coord.state.value == "user_speaking"
+    # Completed Turn 1 must keep interrupted_by_barge_in=False while Turn 2 is flagged
+    assert len(coord._turns) == 2
+    assert coord._turns[0].interrupted_by_barge_in is False
+    assert coord._turns[1].interrupted_by_barge_in is True
+
+    # Non-numeric client latency hints must fall back without crashing
+    await coord.handle_event(
+        {
+            "type": "transcript.final",
+            "text": "Fallback check",
+            "vad_eot_ms": "not-a-number",
+            "stt_final_ms": "bad",
+        }
+    )
+    await asyncio.sleep(0.05)
     await coord.close()
 
 

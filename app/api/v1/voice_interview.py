@@ -1,3 +1,4 @@
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
@@ -104,7 +105,11 @@ async def voice_interview_stream(
 
     try:
         while True:
-            event = await websocket.receive_json()
+            try:
+                event = await websocket.receive_json()
+            except json.JSONDecodeError:
+                await emit({"type": "error", "message": "Malformed JSON event payload"})
+                continue
             if isinstance(event, dict):
                 await coordinator.handle_event(event)
     except WebSocketDisconnect:
