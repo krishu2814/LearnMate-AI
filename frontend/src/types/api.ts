@@ -616,3 +616,30 @@ export interface AITelemetrySummary {
   total_tokens: number;
   total_estimated_cost_usd: number;
 }
+
+export interface RAGDocumentSummary {
+  document_id: string;
+  title: string;
+  source_type: string;
+  chunk_count: number;
+  created_at: string;
+}
+
+export interface RAGChunkCitation {
+  citation_index: number;
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  chunk_index: number;
+  excerpt: string;
+  bm25_score: number;
+  vector_score: number;
+  rrf_score: number;
+}
+
+export interface RAGQueryResponse {
+  query: string;
+  answer: string;
+  faithfulness_score: number;
+  citations: RAGChunkCitation[];
+}

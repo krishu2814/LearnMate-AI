@@ -39,6 +39,8 @@ import type {
   Quiz,
   QuizAttempt,
   QuizDetail,
+  RAGDocumentSummary,
+  RAGQueryResponse,
   ReviewQueueResponse,
   ReviewResultResponse,
   ShowcaseType,
@@ -356,6 +358,40 @@ export const api = {
       request<QuizDetail>('/api/v1/ai/quizzes/generate', {
         method: 'POST',
         body: JSON.stringify(payload),
+      }),
+  },
+
+  rag: {
+    listDocuments: () => request<RAGDocumentSummary[]>('/api/v1/rag/documents'),
+    ingestText: (payload: {
+      title: string;
+      content: string;
+      source_type?: 'markdown' | 'notes' | 'transcript';
+    }) =>
+      request<RAGDocumentSummary>('/api/v1/rag/documents', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    uploadFile: async (file: File, title?: string) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (title) formData.append('title', title);
+      const tokens = getStoredTokens();
+      const resp = await fetch(`${API_BASE}/api/v1/rag/documents/upload`, {
+        method: 'POST',
+        headers: tokens?.access_token ? { Authorization: `Bearer ${tokens.access_token}` } : {},
+        body: formData,
+      });
+      if (!resp.ok) {
+        throw new ApiError(resp.status, 'UPLOAD_ERROR', `Upload failed (${resp.status})`);
+      }
+      return (await resp.json()) as RAGDocumentSummary;
+    },
+    deleteDocument: (id: string) => request<void>(`/api/v1/rag/documents/${id}`, { method: 'DELETE' }),
+    query: (query: string, top_k = 4) =>
+      request<RAGQueryResponse>('/api/v1/rag/query', {
+        method: 'POST',
+        body: JSON.stringify({ query, top_k }),
       }),
   },
 
