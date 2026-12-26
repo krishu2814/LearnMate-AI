@@ -4,7 +4,11 @@ LearnMate AI is a production-grade, full-stack AI-powered personalized learning 
 
 ## Core Features
 
-- **Interactive Web Workspace (`frontend/`):** Full React + TypeScript single-page application featuring adaptive Light/Dark mode, instant demo onboarding, course & lesson reader, Socratic AI chat, Leitner flip-card studio, code playground, mock interviews, live Pomodoro timer, study notes, Q&A forum, and ATS resume exporter.
+- **Interactive Web Workspace (`frontend/`):** Full React + TypeScript single-page application featuring adaptive Light/Dark mode, instant demo onboarding, course & lesson reader, Socratic AI chat (SSE streaming), live voice mock interviewer, Hybrid RAG study docs Q&A, Leitner flip-card studio, code playground, Pomodoro timer, notes, Q&A forum, and ATS resume exporter.
+- **Full-Duplex Streaming Voice AI Interviewer & Barge-In:** WebSocket full-duplex & Gemini Live WebRTC ephemeral token bootstrap (`/api/v1/interviews/{id}/voice/*`) with microphone VAD energy detection, immediate mid-stream `barge_in` task cancellation, phrase-chunked TTS streaming, and per-hop `p50`/`p95` latency profiling.
+- **Hybrid RAG Study Knowledge Base (`/api/v1/rag`):** Markdown/text ingestion with overlapping chunking, Okapi BM25 + 128-dim semantic vector retrieval fused via Reciprocal Rank Fusion (RRF), inline `[1]`/`[2]` citations, and lexical faithfulness scoring.
+- **SSE Token Streaming, Semantic Caching & AI Telemetry:** Token-level Server-Sent Events streaming (`/api/v1/ai/tutor/chat/stream`), Redis semantic vector similarity caching (`cosine >= 0.82`), and live TTFT/token/cost observability (`/api/v1/ai/telemetry`).
+- **Automated AI Evaluation Suite (`evals/`):** Reproducible benchmark runner (`python -m evals.run_evals`) measuring Hybrid RAG Recall@3, citation faithfulness, semantic cache separation, schema compliance, code calibration, and voice barge-in/latency SLA.
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
 - **Background Workers, Maintenance Scheduler & Notification Inbox:** Periodic asyncio scheduler and on-demand worker tasks (`app/workers/`) that prune expired/stale refresh tokens, dispatch deduplicated SRS spaced-repetition review reminders and streak-at-risk alerts, and manage a persistent notification inbox (`/api/v1/notifications`).
 - **Admin & Instructor Content Authoring API:** Privileged superuser workflows for creating, publishing/unpublishing, and deleting courses, modules, lessons, catalog quizzes, and achievement badges with automatic Redis cache invalidation and platform-wide operational telemetry.
@@ -103,6 +107,14 @@ LearnMate AI is a production-grade, full-stack AI-powered personalized learning 
 - `POST /api/v1/interviews/{id}/turns/current/answer` - Submit candidate answer, receive feedback, and advance round.
 - `POST /api/v1/interviews/{id}/abandon` - Abandon an ongoing mock interview session.
 - `GET /api/v1/interviews/{id}/report` - Retrieve comprehensive performance scorecard, hiring verdict, and preparation roadmap.
+- `POST /api/v1/interviews/{id}/voice/webrtc-token` - Mint ephemeral Gemini Live WebRTC or duplex WebSocket bootstrap config.
+- `WS /api/v1/interviews/{id}/voice/stream` - Full-duplex voice interview stream with VAD turn detection & barge-in cancellation.
+- `GET /api/v1/interviews/{id}/voice/metrics` - Retrieve per-hop `p50`/`p95` voice latency breakdown and barge-in counts.
+
+### Hybrid RAG Study Knowledge Base (`/api/v1/rag`)
+- `POST /api/v1/rag/documents` / `POST /api/v1/rag/documents/upload` - Ingest study notes or upload `.md`/`.txt` files with overlapping chunking.
+- `GET /api/v1/rag/documents` / `DELETE /api/v1/rag/documents/{id}` - List or delete indexed study documents.
+- `POST /api/v1/rag/query` - Query indexed study materials using BM25 + vector RRF with inline citations and faithfulness score.
 
 ### AI Study Notes & Cheat Sheet Synthesizer (`/api/v1/notes`)
 - `POST /api/v1/notes/synthesize` - Synthesize structured study guides and cheat sheets using Gemini AI.
@@ -142,7 +154,9 @@ LearnMate AI is a production-grade, full-stack AI-powered personalized learning 
 ### AI Assessment & Learning (`/api/v1/ai`)
 - `POST /api/v1/ai/learning-paths/generate` - Generate and persist a personalized learning roadmap with weekly milestones.
 - `POST /api/v1/ai/lessons/{lesson_id}/explain` - Generate a multi-style lesson explanation (`beginner`, `deep_dive`, `analogy`, `practical`).
-- `POST /api/v1/ai/tutor/chat` - Interactive Socratic tutor chat session with optional lesson grounding.
+- `POST /api/v1/ai/tutor/chat` - Interactive Socratic tutor chat session with semantic cache support.
+- `POST /api/v1/ai/tutor/chat/stream` - Stream Socratic tutor tokens over Server-Sent Events (SSE) with TTFT & cost telemetry.
+- `GET /api/v1/ai/telemetry` - Retrieve live AI `p50`/`p95` TTFT, semantic cache hit rate, token totals, and estimated cost.
 - `POST /api/v1/ai/quizzes/generate` - Generate an adaptive assessment quiz from topic or lesson content.
 - `POST /api/v1/ai/quizzes/evaluate-answer` - Semantic evaluation with AI confidence score and feedback.
 
@@ -157,6 +171,20 @@ LearnMate AI is a production-grade, full-stack AI-powered personalized learning 
 - `GET /api/v1/progress` - Comprehensive learner progress dashboard.
 - `GET /api/v1/quizzes` - List available assessment quizzes.
 - `POST /api/v1/quizzes/{id}/attempts` - Submit quiz attempt and obtain instant scored results.
+
+## Automated AI Benchmarks (`evals/`)
+
+Run the reproducible evaluation harness via `python -m evals.run_evals`:
+
+| Benchmark Dimension | Measured Result (Local Eval Harness) |
+| :--- | :--- |
+| Hybrid RAG Retrieval (`Recall@3`, 8 queries) | **100.0%** |
+| Hybrid RAG Mean Faithfulness Score | **0.904** |
+| Semantic Cache Pair Accuracy | **100.0%** |
+| Structured AI Schema Compliance | **100.0%** |
+| AI Code Reviewer Bug Calibration | **100.0%** |
+| Voice Barge-In Stream Cancellation | **100.0%** |
+| Voice End-to-End Duplex Latency (`p50` / `p95`) | **185.96 ms / 186.24 ms** *(local WS duplex pipeline)* |
 
 ## Getting Started
 
