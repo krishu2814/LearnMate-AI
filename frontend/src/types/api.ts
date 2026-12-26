@@ -606,3 +606,13 @@ export interface WebRTCTokenResponse {
   auth_token: string | null;
   expires_in_seconds: number;
 }
+
+export interface AITelemetrySummary {
+  total_requests: number;
+  cache_hits: number;
+  cache_hit_rate_pct: number;
+  p50_ttft_ms: number;
+  p95_ttft_ms: number;
+  total_tokens: number;
+  total_estimated_cost_usd: number;
+}

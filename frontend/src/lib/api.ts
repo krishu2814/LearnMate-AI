@@ -3,6 +3,7 @@ import type {
   AIExplanationStyle,
   AILearningPathGenerateResponse,
   AILessonExplainResponse,
+  AITelemetrySummary,
   AITutorChatMessage,
   AITutorChatResponse,
   Badge,
@@ -280,6 +281,72 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    tutorChatStream: async (
+      payload: { message: string; lesson_id?: string; history: AITutorChatMessage[] },
+      handlers: {
+        onDelta: (token: string) => void;
+        onDone: (data: {
+          reply: string;
+          socratic_question: string | null;
+          suggested_topics: string[];
+          cache_hit: boolean;
+          ttft_ms: number;
+          total_latency_ms: number;
+          estimated_cost_usd: number;
+        }) => void;
+      },
+    ) => {
+      let tokens = getStoredTokens();
+      const doFetch = (tok: string | undefined) =>
+        fetch(`${API_BASE}/api/v1/ai/tutor/chat/stream`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+
+      let resp = await doFetch(tokens?.access_token);
+      if (resp.status === 401 && tokens?.refresh_token) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          tokens = refreshed;
+          resp = await doFetch(tokens.access_token);
+        }
+      }
+      if (!resp.ok || !resp.body) {
+        throw new ApiError(resp.status, 'STREAM_ERROR', `Stream failed (${resp.status})`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let currentEvent = 'message';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trimEnd();
+          if (line.startsWith('event:')) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            const data = JSON.parse(line.slice(5).trim());
+            if (currentEvent === 'delta' && data.token) {
+              handlers.onDelta(String(data.token));
+            } else if (currentEvent === 'done') {
+              handlers.onDone(data);
+            }
+          }
+        }
+      }
+    },
+    telemetry: () => request<AITelemetrySummary>('/api/v1/ai/telemetry'),
     generateQuiz: (payload: {
       topic: string;
       difficulty: DifficultyLevel;

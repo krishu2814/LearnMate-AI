@@ -1,12 +1,13 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Bot, RotateCcw, Send } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Activity, Bot, RotateCcw, Send } from 'lucide-react';
 import { MarkdownView } from '../components/MarkdownView';
 import { api, ApiError } from '../lib/api';
-import type { AITutorChatMessage } from '../types/api';
+import type { AITelemetrySummary, AITutorChatMessage } from '../types/api';
 
 interface ChatItem extends AITutorChatMessage {
   socraticQuestion?: string | null;
   suggestedTopics?: string[];
+  metaTag?: string;
 }
 
 export function TutorPage() {
@@ -24,7 +25,20 @@ export function TutorPage() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [telemetry, setTelemetry] = useState<AITelemetrySummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loadTelemetry = async () => {
+    try {
+      setTelemetry(await api.ai.telemetry());
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  useEffect(() => {
+    void loadTelemetry();
+  }, []);
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -32,29 +46,49 @@ export function TutorPage() {
     setError(null);
     setInput('');
 
-    const nextMessages: ChatItem[] = [...messages, { role: 'user', content: trimmed }];
+    const historyPayload: AITutorChatMessage[] = messages
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    const nextMessages: ChatItem[] = [
+      ...messages,
+      { role: 'user', content: trimmed },
+      { role: 'assistant', content: '' },
+    ];
+    const assistantIndex = nextMessages.length - 1;
     setMessages(nextMessages);
     setLoading(true);
 
     try {
-      const historyPayload: AITutorChatMessage[] = nextMessages
-        .slice(-8)
-        .map((m) => ({ role: m.role, content: m.content }));
-      const res = await api.ai.tutorChat({
-        message: trimmed,
-        history: historyPayload,
-      });
-      setMessages([
-        ...nextMessages,
+      await api.ai.tutorChatStream(
+        { message: trimmed, history: historyPayload },
         {
-          role: 'assistant',
-          content: res.reply,
-          socraticQuestion: res.socratic_question,
-          suggestedTopics: res.suggested_topics,
+          onDelta: (token) => {
+            setMessages((prev) =>
+              prev.map((m, idx) => (idx === assistantIndex ? { ...m, content: m.content + token } : m)),
+            );
+          },
+          onDone: (done) => {
+            setMessages((prev) =>
+              prev.map((m, idx) =>
+                idx === assistantIndex
+                  ? {
+                      ...m,
+                      content: done.reply,
+                      socraticQuestion: done.socratic_question,
+                      suggestedTopics: done.suggested_topics,
+                      metaTag: `${done.cache_hit ? 'Semantic Cache Hit' : 'Live Stream'} · TTFT ${Math.round(done.ttft_ms)} ms`,
+                    }
+                  : m,
+              ),
+            );
+          },
         },
-      ]);
+      );
+      void loadTelemetry();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Tutor request failed');
+      setMessages((prev) => prev.filter((_, idx) => idx !== assistantIndex));
     } finally {
       setLoading(false);
     }
@@ -78,23 +112,31 @@ export function TutorPage() {
         <div>
           <h1 className="page-title">Socratic AI Tutor</h1>
           <p className="page-subtitle">
-            Interactive engineering mentorship that guides reasoning and verifies comprehension.
+            Streaming engineering mentorship with semantic response caching and live TTFT telemetry.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() =>
-            setMessages([
-              {
-                role: 'assistant',
-                content: 'Conversation cleared. What concept would you like to explore?',
-              },
-            ])
-          }
-        >
-          <RotateCcw size={14} /> Reset Chat
-        </button>
+        <div className="row">
+          {telemetry && telemetry.total_requests > 0 && (
+            <span className="pill pill-indigo tabular">
+              <Activity size={13} /> p50 TTFT {telemetry.p50_ttft_ms} ms · Cache{' '}
+              {telemetry.cache_hit_rate_pct}%
+            </span>
+          )}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              setMessages([
+                {
+                  role: 'assistant',
+                  content: 'Conversation cleared. What concept would you like to explore?',
+                },
+              ])
+            }
+          >
+            <RotateCcw size={14} /> Reset Chat
+          </button>
+        </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -115,16 +157,19 @@ export function TutorPage() {
               }}
             >
               {m.role === 'assistant' && (
-                <div className="row" style={{ marginBottom: '0.35rem', color: 'var(--indigo-600)' }}>
-                  <Bot size={15} />
-                  <strong style={{ fontSize: '0.82rem' }}>Socratic Mentor</strong>
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                  <span className="row" style={{ color: 'var(--indigo-600)' }}>
+                    <Bot size={15} />
+                    <strong style={{ fontSize: '0.82rem' }}>Socratic Mentor</strong>
+                  </span>
+                  {m.metaTag && <span className="hint tabular">{m.metaTag}</span>}
                 </div>
               )}
 
               {m.role === 'user' ? (
                 <div style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div>
               ) : (
-                <MarkdownView content={m.content} />
+                <MarkdownView content={m.content || '...'} />
               )}
 
               {m.socraticQuestion && (
@@ -175,7 +220,7 @@ export function TutorPage() {
             />
           </div>
           <button type="submit" className="btn btn-primary" disabled={loading}>
-            <Send size={15} /> {loading ? 'Thinking...' : 'Send'}
+            <Send size={15} /> {loading ? 'Streaming...' : 'Send'}
           </button>
         </form>
       </section>
