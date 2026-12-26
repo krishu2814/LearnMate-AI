@@ -4,6 +4,8 @@ import uuid
 import pytest
 from httpx import AsyncClient
 
+from app.core.ai_telemetry import clear_semantic_cache
+
 
 def random_email() -> str:
     return f"stream_{uuid.uuid4().hex[:8]}@example.com"
@@ -30,6 +32,7 @@ async def get_auth_headers(client: AsyncClient, email: str) -> dict[str, str]:
 
 @pytest.mark.asyncio
 async def test_tutor_sse_stream_semantic_cache_and_telemetry(client: AsyncClient):
+    await clear_semantic_cache()
     headers = await get_auth_headers(client, random_email())
     unique_topic = f"asyncio gather backpressure {uuid.uuid4().hex[:6]}"
 

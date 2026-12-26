@@ -117,7 +117,7 @@ def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
 async def lookup_semantic_cache(
     namespace: str,
     query: str,
-    threshold: float = 0.82,
+    threshold: float = 0.86,
 ) -> dict[str, Any] | None:
     query_vec = compute_semantic_embedding(query)
     entries: list[dict[str, Any]] = []
@@ -139,6 +139,15 @@ async def lookup_semantic_cache(
             best_score = score
             best_payload = entry.get("payload")
     return best_payload
+
+
+async def clear_semantic_cache() -> None:
+    _MEMORY_SEM_CACHE.clear()
+    try:
+        client = get_redis_client()
+        await client.delete(_SEM_CACHE_KEY)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def store_semantic_cache(namespace: str, query: str, payload: dict[str, Any]) -> None:
