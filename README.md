@@ -7,7 +7,7 @@ LearnMate AI is a production-grade, full-stack AI-powered personalized learning 
 - **Interactive Web Workspace (`frontend/`):** Full React + TypeScript single-page application featuring adaptive Light/Dark mode, instant demo onboarding, course & lesson reader, Socratic AI chat (SSE streaming), live voice mock interviewer, Hybrid RAG study docs Q&A, Leitner flip-card studio, code playground, Pomodoro timer, notes, Q&A forum, and ATS resume exporter.
 - **Full-Duplex Streaming Voice AI Interviewer & Barge-In:** WebSocket full-duplex & Gemini Live WebRTC ephemeral token bootstrap (`/api/v1/interviews/{id}/voice/*`) with microphone VAD energy detection, immediate mid-stream `barge_in` task cancellation, phrase-chunked TTS streaming, and per-hop `p50`/`p95` latency profiling.
 - **Hybrid RAG Study Knowledge Base (`/api/v1/rag`):** Markdown/text ingestion with overlapping chunking, Okapi BM25 + 128-dim semantic vector retrieval fused via Reciprocal Rank Fusion (RRF), inline `[1]`/`[2]` citations, and lexical faithfulness scoring.
-- **SSE Token Streaming, Semantic Caching & AI Telemetry:** Token-level Server-Sent Events streaming (`/api/v1/ai/tutor/chat/stream`), Redis semantic vector similarity caching (`cosine >= 0.82`), and live TTFT/token/cost observability (`/api/v1/ai/telemetry`).
+- **SSE Token Streaming, Semantic Caching & AI Telemetry:** Token-level Server-Sent Events streaming (`/api/v1/ai/tutor/chat/stream`), Redis semantic vector similarity caching (`cosine >= 0.86`), and live TTFT/token/cost observability (`/api/v1/ai/telemetry`).
 - **Automated AI Evaluation Suite (`evals/`):** Reproducible benchmark runner (`python -m evals.run_evals`) measuring Hybrid RAG Recall@3, citation faithfulness, semantic cache separation, schema compliance, code calibration, and voice barge-in/latency SLA.
 - **Authentication & Security:** Argon2id password hashing, JWT stateless access tokens, high-entropy opaque refresh tokens with automated token rotation and token-reuse attack detection.
 - **Background Workers, Maintenance Scheduler & Notification Inbox:** Periodic asyncio scheduler and on-demand worker tasks (`app/workers/`) that prune expired/stale refresh tokens, dispatch deduplicated SRS spaced-repetition review reminders and streak-at-risk alerts, and manage a persistent notification inbox (`/api/v1/notifications`).
@@ -184,7 +184,7 @@ Run the reproducible evaluation harness via `python -m evals.run_evals`:
 | Structured AI Schema Compliance | **100.0%** |
 | AI Code Reviewer Bug Calibration | **100.0%** |
 | Voice Barge-In Stream Cancellation | **100.0%** |
-| Voice End-to-End Duplex Latency (`p50` / `p95`) | **185.96 ms / 186.24 ms** *(local WS duplex pipeline)* |
+| Voice End-to-End Duplex Latency (`p50` / `p95`) | **185.97 ms / 186.12 ms** *(local WS duplex pipeline)* |
 
 ## Getting Started
 
@@ -226,16 +226,17 @@ npm run dev
 ```
 
 ### 5. Local URLs
-- **Web App (Frontend):** `http://localhost:3000/` *(proxies `/api` requests to `http://127.0.0.1:8000`)*
+- **Web App (Frontend):** `http://localhost:3000/` *(proxies `/api` HTTP and WebSocket requests to `http://127.0.0.1:8000`)*
 - **Swagger API Docs:** `http://localhost:8000/docs`
 - **Health Readiness:** `http://localhost:8000/health/ready`
 
 ### 6. Run Tests & Static Checks
 ```bash
-# Backend checks & test suite
+# Backend checks & test suite (196 tests)
 pytest
-ruff check app tests && ruff format --check app tests
-mypy app tests
+ruff check app tests evals && ruff format --check app tests evals
+mypy app tests evals
+python -m evals.run_evals
 
 # Frontend typecheck & production build
 cd frontend && npm run build
