@@ -573,3 +573,36 @@ export interface AdminPlatformStats {
   total_discussion_threads: number;
   total_focus_minutes_logged: number;
 }
+
+export interface VoiceTurnLatency {
+  turn_index: number;
+  vad_eot_ms: number;
+  stt_final_ms: number;
+  llm_ttft_ms: number;
+  tts_first_byte_ms: number;
+  mouth_to_ear_ms: number;
+  interrupted_by_barge_in: boolean;
+  recorded_at: string;
+}
+
+export interface VoiceLatencySummary {
+  session_id: string;
+  total_turns: number;
+  barge_in_count: number;
+  p50_mouth_to_ear_ms: number;
+  p95_mouth_to_ear_ms: number;
+  p50_llm_ttft_ms: number;
+  p95_llm_ttft_ms: number;
+  p50_tts_first_byte_ms: number;
+  turns: VoiceTurnLatency[];
+}
+
+export interface WebRTCTokenResponse {
+  session_id: string;
+  mode: 'gemini_live_webrtc' | 'websocket_duplex';
+  model: string;
+  ws_path: string;
+  interaction_id: string | null;
+  auth_token: string | null;
+  expires_in_seconds: number;
+}

@@ -47,6 +47,8 @@ import type {
   StudySessionResponse,
   TokenResponse,
   User,
+  VoiceLatencySummary,
+  WebRTCTokenResponse,
 } from '../types/api';
 
 const TOKEN_STORAGE_KEY = 'learnmate_tokens';
@@ -402,6 +404,12 @@ export const api = {
       }),
     abandon: (id: string) =>
       request<InterviewSessionDetail>(`/api/v1/interviews/${id}/abandon`, { method: 'POST' }),
+    voiceToken: (id: string) =>
+      request<WebRTCTokenResponse>(`/api/v1/interviews/${id}/voice/webrtc-token`, {
+        method: 'POST',
+      }),
+    voiceMetrics: (id: string) =>
+      request<VoiceLatencySummary>(`/api/v1/interviews/${id}/voice/metrics`),
   },
 
   focus: {

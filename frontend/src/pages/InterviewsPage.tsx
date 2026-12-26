@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Mic, Send } from 'lucide-react';
+import { VoiceInterviewPanel } from '../components/VoiceInterviewPanel';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
 import type {
@@ -135,6 +136,10 @@ export function InterviewsPage() {
                   )}
                 </div>
               ))}
+
+              {active.status === 'in_progress' && (
+                <VoiceInterviewPanel interview={active} onSessionUpdated={setActive} />
+              )}
 
               {active.status === 'in_progress' && currentTurn && (
                 <form onSubmit={handleSubmitAnswer} className="stack">
